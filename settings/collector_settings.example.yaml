@@ -1,0 +1,58 @@
+# Collector settings: example values.
+#
+# Copy this file to settings/collector_settings.yaml (ignored by git) and change the values there.
+# Without that file the collector reads this one; a key left out of it is taken from this one.
+#
+# Format: flat YAML, one "key: value" per line; lists are comma-separated on one line.
+# In word lists, matching is by whole word and ignores case; "*" stands for any letters
+# ("recruit*" matches recruiter, recruitment).
+
+# ---- Search
+# Job boards (Reed, Adzuna, dataengineeringjobs): postings older than this are removed.
+# A vacancy on an employer's own ATS feed is kept while it is listed, whatever its date.
+posting_age_days: 14
+# Rows with Set "weekly" in search_sources.md, and inactive employers, run on this day.
+weekly_day: Monday
+# Rows with Where "places" in search_sources.md send one request per place, within the radius.
+places: Bristol, Birmingham
+place_radius_miles: 15
+# Read first in the output: locations or snippets naming one of these.
+near_places: bristol, birmingham, remote
+
+# ---- Titles
+# Removed when the title has one of these words.
+level_words: senior, lead, principal, staff, head of
+# Read first when the title has one of these words.
+junior_words: junior, jr, graduate, associate, entry level, entry-level, apprentice, trainee, early career, early careers
+# A data role: the title has a subject word followed (later) by a role word, and no excluded phrase.
+role_subject_words: data, analytic, analytics, bi, business intelligence, etl, elt, dbt, database
+role_words: engineer, engineering, developer, consultant
+role_exclude_phrases: data centre, data center
+# Data work, for adding employers automatically (level words are checked separately).
+data_work_words: data, analytic, analytics, bi, business intelligence, etl, elt
+
+# ---- Companies
+# Recruitment agencies: their links rank last, and their employers are never added to the list.
+agencies: harnham, opus recruitment solutions, opus, tenth revolution group, hays, michael page, robert half, pontoon, nigel frank, jefferson frank, mason frank, lorien, sanderson, robert walters, nigel wright, harvey nash, randstad technologies, office angels, henderson scott, goodman masson, sr2, reed
+# A company name with one of these words is treated as an agency too.
+agency_words: recruit*, recruiter, staffing, talent, resourcing, headhunt*, search partners
+# Employers whose "vacancies" are paid courses: removed.
+course_providers: it career switch
+
+# ---- Duplicates (text similarity, 0 to 1)
+# At or above: the same vacancy.
+same_text: 0.80
+# At or above: possibly the same; kept as one record with both links.
+maybe_text: 0.45
+
+# ---- Limits
+snippet_max: 600
+description_max: 8000
+reed_max_pages: 40
+reed_details_max: 150
+adzuna_max_pages: 10
+smartrecruiters_max_pages: 20
+# A Lever posting that left its board's list is checked on its own if it was seen within this many days.
+lever_recheck_days: 30
+# An employer with no non-senior data posting for this many days becomes inactive (read on the weekly day).
+inactive_days: 90

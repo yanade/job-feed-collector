@@ -1,0 +1,13 @@
+.env
+.env.*
+.DS_Store
+__pycache__/
+
+# collector output and state (kept in the Actions cache and run artifacts, never committed)
+data/
+
+# own settings: copy the .example file next to each one
+settings/collector_settings.yaml
+settings/employers.csv
+settings/check_links.txt
+settings/exclude.txt

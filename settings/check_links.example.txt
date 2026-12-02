@@ -1,0 +1,4 @@
+# Lever posting links checked one by one on every collection (scripts/collect_api.py).
+# Copy this file to settings/check_links.txt (ignored by git) and add your links there.
+# One link per line, for example https://jobs.lever.co/<company>/<posting id>
+# (or jobs.eu.lever.co). Text after " #" is a comment. Remove a link when the vacancy is closed.
