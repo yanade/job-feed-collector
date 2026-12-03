@@ -38,7 +38,11 @@ Vacancy data from dataengineeringjobs.co.uk is published under [CC BY 4.0](https
 
 ## Requirements
 
-Python 3.12. No third-party packages: everything runs on the standard library. On Windows, `zoneinfo` needs the `tzdata` package.
+Python 3.12. No third-party packages are needed on Linux or macOS: everything runs on the standard library. On Windows, `zoneinfo` needs the `tzdata` package:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Running it
 
