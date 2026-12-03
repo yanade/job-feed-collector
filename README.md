@@ -14,7 +14,7 @@ Employer list   ─┘        │              (clean, filter,
                           └──> state_store.py: seen, employers_state
 ```
 
-1. **Collect.** `scripts/collect_api.py` requests vacancies from each source and from the job feeds of employers listed in `settings/employers.csv`.
+1. **Collect.** `scripts/collect_api.py` requests vacancies from each source and from the job feeds of the employers in the employer list (see [Configuration](#configuration)).
 2. **Clean and filter.** `scripts/collect.py` drops senior titles, non-data roles, vacancies outside the configured places, adverts older than the configured age, training courses posing as jobs, and duplicates of the same vacancy posted on several sites.
 3. **Remember.** `scripts/state_store.py` keeps the vacancies seen in earlier runs and the last check of each employer feed, so a vacancy that is still in the feed is carried over rather than shown as new.
 4. **Output.** Each run writes a dated list of candidates and a summary to `data/`. On GitHub this folder is uploaded as the run's artifact.
@@ -26,7 +26,7 @@ Employer list   ─┘        │              (clean, filter,
 | Reed | Official API | Yes: `REED_API_KEY` |
 | Adzuna | Official API | Yes: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 | [dataengineeringjobs.co.uk](https://dataengineeringjobs.co.uk) | Public JSON feed of the latest active vacancies, polled at most once an hour | No |
-| Greenhouse, Lever (UK and EU), Ashby, Pinpoint, Workable, SmartRecruiters, Teamtailor | Public ATS job feeds of employers in `settings/employers.csv` | No |
+| Greenhouse, Lever (UK and EU), Ashby, Pinpoint, Workable, SmartRecruiters, Teamtailor | Public ATS job feeds of the employers in the employer list (see [Configuration](#configuration)) | No |
 
 If a key is missing, that source is skipped and the summary says so, so the collector also runs with no keys at all, on the free feeds only.
 
@@ -74,14 +74,14 @@ Options:
 
 ## Configuration
 
-Every settings file has an `.example` version in the repository. To use your own settings, copy the example without `.example` in the name. Your copy is ignored by git, and for any file you have not copied the collector reads the example.
+The repository ships example settings files. To use your own settings, copy an example and remove `.example` from the name. Your copy is ignored by git, and for any file you have not copied the collector reads the example.
 
-| File | What it sets |
-|---|---|
-| `settings/collector_settings.yaml` | Posting age, places and radius, level and role words, agencies, duplicate thresholds and limits. One `key: value` per line, lists separated by commas, `*` matches any letters |
-| `settings/employers.csv` | Employers and their ATS feeds. Status `active`: checked on every run; `inactive`: once a week, on the weekly day; `manual`: never checked automatically |
-| `settings/check_links.txt` | Single vacancy links to check on every run |
-| `settings/exclude.txt` | Optional. One vacancy link or ID per line; these vacancies are skipped. `#` starts a comment |
+| Your file | Example in the repository | What it sets |
+|---|---|---|
+| `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Posting age, places and radius, level and role words, agencies, duplicate thresholds and limits. One `key: value` per line, lists separated by commas, `*` matches any letters |
+| `settings/employers.csv` | `settings/employers.example.csv` | Employers and their ATS feeds. Status `active`: checked on every run; `inactive`: once a week, on the weekly day; `manual`: never checked automatically |
+| `settings/check_links.txt` | `settings/check_links.example.txt` | Single vacancy links to check on every run |
+| `settings/exclude.txt` | none | Optional. One vacancy link or ID per line; these vacancies are skipped. `#` starts a comment |
 
 An unknown key or a word where a number is expected stops the run with an error.
 

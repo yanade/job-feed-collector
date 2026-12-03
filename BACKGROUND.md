@@ -52,8 +52,8 @@ Some sites have no API that allows automated collection, but they send job alert
 ## Design decisions
 
 - **Feed presence means open.** No page scraping and no guessing from dates in search snippets.
-- **Employer watch list in a separate file.** Employers are listed in `settings/employers.csv`, and the feeds of active employers are checked on every run, so new vacancies appear even when they are not on job boards.
-- **Settings outside the code, checked strictly.** Locations, posting age, filter words and limits live in `settings/collector_settings.yaml`. An unknown key or a word where a number is expected stops the run instead of silently falling back to a default.
+- **Employer watch list in a separate file.** Employers are listed in their own file (`settings/employers.csv`, with an example in the repository), and the feeds of active employers are checked on every run, so new vacancies appear even when they are not on job boards.
+- **Settings outside the code, checked strictly.** Locations, posting age, filter words and limits live in `settings/collector_settings.yaml` (with an example in the repository). An unknown key or a word where a number is expected stops the run instead of silently falling back to a default.
 - **No data committed to the repository.** Collected vacancies belong to their publishers, so results go to an artifact, and run state goes to the Actions cache.
 - **State behind one module.** All reads and writes of state go through `scripts/state_store.py`, so the storage can change without touching the collector logic. State is written through a temporary file, so a failed run cannot leave half a JSON file.
 - **No third-party packages.** Everything runs on the Python standard library.
