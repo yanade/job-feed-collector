@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "judge.schema.json",
+  "title": "Verdict Judge output",
+  "description": "work/<work_id>/judge.json, written by the verdict-judge only when the formula is uncertain. See docs/spec_v1.md, section 10.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "work_id",
+    "verdict",
+    "confidence",
+    "reasons",
+    "agrees_with_formula"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "work_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "verdict": {
+      "enum": [
+        "apply",
+        "stretch",
+        "skip"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "refs"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "refs": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^([ED][1-9][0-9]*|RF[1-9][0-9]*|[A-Z]{2,4}-[FBX][1-9][0-9]*)$"
+            }
+          }
+        }
+      }
+    },
+    "agrees_with_formula": {
+      "type": "boolean"
+    }
+  }
+}

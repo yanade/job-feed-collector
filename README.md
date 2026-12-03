@@ -4,6 +4,8 @@ Collects junior data engineering vacancies in the UK from job-board APIs and emp
 
 This is the public, cleaned version of a private project from my own job search. Why I built it, what went wrong in the first version and how I worked with AI: [BACKGROUND.md](BACKGROUND.md).
 
+On top of the collector sits an AI agent pipeline: a **Vacancy Analyst** turns an advert into requirements with IDs and importance, a **Match Scorer** checks them against a candidate profile, citing the profile line behind every claim, and a **Verdict Judge** looks at the borderline cases. Code, not the AI, checks their output, stops clear mismatches early and computes the score, the verdict and how certain it is. The repository is a template: anyone can fill in their own profile, levels and weights. It ships with an invented demo candidate, so it runs out of the box. Spec: [docs/spec_v1.md](docs/spec_v1.md).
+
 ## How it works
 
 ```
@@ -48,7 +50,7 @@ pip install -r requirements.txt
 
 ### On GitHub
 
-1. Fork the repository.
+1. Click **Use this template** to make your own copy (private if you will add your profile, see [Privacy](#privacy)).
 2. Add repository secrets (Settings > Secrets and variables > Actions): `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`.
 3. Actions > Collect vacancies > Run workflow.
 4. Read the summary on the run page and download the results from the run's artifacts.
@@ -85,15 +87,86 @@ The repository ships example settings files. To use your own settings, copy an e
 
 An unknown key or a word where a number is expected stops the run with an error.
 
+## Agent pipeline
+
+```
+vacancy (collector run or a text file)
+  └─ pipeline.py prepare ──> work/<id>/vacancy.md
+       └─ Vacancy Analyst (sees only the advert) ──> analysis.json ── check-analysis
+            └─ gate (code): clear-cut skips stop here ─────────────────────────┐
+                 └─ Match Scorer (analysis + profile) ──> match.json ── check-match
+                      └─ score, verdict, certain or not                        │
+                           └─ only when uncertain: Verdict Judge ──> judge.json ── check-judge
+                                └─ report.md ──> CP1: you decide ──> pipeline.py decide
+```
+
+- **Vacancy Analyst**: requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote from the advert and an importance (`core`, `standard`, `minor`); the stated and the real level; logistics (country, office, work mode, sponsorship, salary); red flags; keywords.
+- **Gate** (code): stops a vacancy before the Scorer only when it clearly cannot work for you: no right to work, a `hard_no` phrase, a level too far above yours, or an office outside your locations. You still see it at CP1 and can send it on with `gate --override`.
+- **Match Scorer**: for each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs (`HF-F1` fact, `HF-B1` bullet, `HF-X1` "Do not say"), and the real conflicts with your preferences, `hard` or `soft`. It gives no number.
+- **Code** (`scripts/pipeline.py`) checks every JSON against `pipeline/schemas/`, every quote against the advert and every cited ID against the profile. It then weighs the requirements by importance, takes points off for soft conflicts and gives the verdict, `apply`, `stretch` or `skip`, and says whether it is certain.
+- **Verdict Judge**: runs only when the formula is uncertain (near a threshold, much unknown, or a core requirement missing). It reads the whole case and recommends a verdict with up to three reasons that cite IDs. The report shows its verdict next to the formula's.
+- **You** decide at CP1. `decide ... skip` also adds the link to `settings/exclude.txt`, so the collector stops listing the vacancy. Each decision is logged with the numbers behind the verdict, so the weights can later be tuned to your choices.
+
+Everything personal is in your profile, not in the code: the levels you apply for and how far above them to look (`search.levels`, `search.level_stretch`), places, office days, salary, phrases that rule a job out, and the weights (`[scoring.weights]`).
+
+The agents run as Claude Code subagents (`.claude/agents/`), on your machine. Overview: [pipeline/roles.md](pipeline/roles.md). Design: [docs/spec_v1.md](docs/spec_v1.md).
+
+### Try it on the demo candidate
+
+`examples/alex/` is an invented candidate and `examples/vacancies/` holds four invented adverts. In Claude Code, in this folder:
+
+```
+/vacancy --file examples/vacancies/kestrel.md --id demo-kestrel
+```
+
+Or step by step:
+
+```bash
+python3 scripts/pipeline.py check-profile
+python3 scripts/pipeline.py prepare --file examples/vacancies/kestrel.md --id demo-kestrel
+# ask Claude Code: "run the vacancy-analyst agent on work/demo-kestrel"
+python3 scripts/pipeline.py check-analysis demo-kestrel
+python3 scripts/pipeline.py gate demo-kestrel
+# ask Claude Code: "run the match-scorer agent on work/demo-kestrel"
+python3 scripts/pipeline.py check-match demo-kestrel
+# only if check-match says "uncertain": "run the verdict-judge agent on work/demo-kestrel", then
+# python3 scripts/pipeline.py check-judge demo-kestrel
+python3 scripts/pipeline.py decide demo-kestrel apply
+```
+
+After running the four demo adverts (`demo-kestrel`, `demo-brightwater`, `demo-orrery`, `demo-fernhollow`), `python3 scripts/pipeline.py eval` compares the results with `examples/golden/`: expected requirements and their importance, real level, the stage the run ended at (Orrery stops at the gate, Fernhollow must reach the judge), the verdict, and traps the Scorer must not fall for (claiming Airflow when the profile says cron).
+
+For a vacancy from a collector run: `prepare --run-date 2026-12-01 --n 3`.
+
+### Your own profile
+
+1. Make a private copy of the repository first (see [Privacy](#privacy)).
+2. Copy `templates/profile/` to `profile/` and rename `profile.example.toml` to `profile.toml`.
+3. For each job, project, course or degree: copy `experience/_template/`, write the story and the facts in `knowledge.md`, the CV bullets and the "Do not say" list in `bullets.md`, and list it in `profile.toml`.
+4. `python3 scripts/pipeline.py check-profile` until it passes.
+
+When `profile/` exists, the pipeline uses it instead of the demo. `--profile DIR` picks another folder.
+
+## Privacy
+
+- **This repository is public. Never put real personal data in it.** For your own search, click **Use this template** and create a **private** repository. Do not fork it: a fork of a public repository is public, and so are its Actions logs and artifacts.
+- `profile/` and `work/` are ignored by git. Keep them that way, also in your private copy.
+- **Run the agent stages locally** (Claude Code on your machine). Never in GitHub Actions on a public repository: logs and artifacts there are public.
+- The collector can run in Actions: it reads no personal data.
+- Everything in `examples/` is invented: the person, the employers, the projects and the adverts.
+
 ## Tests
 
 ```bash
 python3 scripts/test_collect.py
 python3 scripts/test_collect_api.py
 python3 scripts/test_state_store.py
+python3 scripts/test_profile_store.py
+python3 scripts/test_schema_check.py
+python3 scripts/test_pipeline.py
 ```
 
-Tests use made-up data and a fake network, so they need no keys.
+Tests use made-up data and a fake network, so they need no keys and no AI: agent output is written by hand in the tests. The golden set (`pipeline.py eval`) is separate, because it runs the agents and costs tokens.
 
 ## Limitations
 

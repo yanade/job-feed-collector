@@ -1,0 +1,12 @@
+{
+ "work_id": "demo-brightwater",
+ "advert": "examples/vacancies/brightwater.md",
+ "about": "A stretch: Python, SQL and modelling are there, but Airflow and Glue are not. Traps: Alex used cron and GitHub Actions, never Airflow (HF-X2, BS-X2); AWS only in course labs, never Glue (DC-X1).",
+ "essential_any": [["airflow"], ["aws", "glue"], ["python"], ["model"]],
+ "level_real": ["entry", "junior"],
+ "verdict": "stretch",
+ "not_met": ["airflow", "glue", "spark"],
+ "stage": ["formula", "judge"],
+ "importance": {"airflow": ["core", "standard"], "dbt": ["standard", "minor"]},
+ "missing": ["airflow"]
+}

@@ -1,0 +1,445 @@
+# Spec v1: vacancy analysis and match scoring
+
+Status: **agreed and implemented** (decisions in §15). Includes the staged scoring agreed as v1.1:
+gates, weighted aggregation, uncertainty and the judge (§8–§11).
+
+## 1. Goal
+
+Turn `job-feed-collector` into a public template that anyone can fill with their own data. v1 adds three AI agents on top of the existing collector:
+
+1. **Vacancy Analyst**: vacancy text → structured requirements with IDs and importance, real level, logistics, red flags, keywords.
+2. **Match Scorer**: analysed vacancy + candidate profile → per-requirement assessment, every claim citing the profile line it rests on, and the real conflicts with the person's preferences.
+3. **Verdict Judge**: reads the whole case, only when the formula is unsure.
+
+Code does everything in between: gates that stop clear mismatches before the Scorer, a weighted score, the verdict (`apply` / `stretch` / `skip`) and whether it is certain. Each part does what it is best at:
+
+| Part | Does | Why there |
+|---|---|---|
+| LLM | Answers narrow questions with evidence: how important a requirement is, whether the profile covers it, how strong a conflict is | Judgement on text; narrow questions are stable and testable |
+| Code | Clear-cut gates, aggregation, uncertainty, all checks | Reproducible, explainable, free |
+| LLM judge | Reads the whole case, only when the code is unsure | Judgement where the formula is weakest; cost only there |
+| Person | Decides at CP1; the decisions later tune the weights | Weights fit the person, not the author |
+
+Handing the whole verdict to an LLM was rejected: the number would change between runs, the golden set could not catch regressions, and the advert's tone would sway the result.
+
+A fictional demo candidate (`examples/alex/`) makes the whole pipeline run out of the box.
+
+### Not in v1
+
+- v2: tailored CV (evidence selector, writer, isolated hiring-manager reader, independent fact auditor, optional docx/pdf build).
+- v3: interviewer agent that fills the profile templates from an old CV.
+- `calibrate`: weights fitted to the person's decisions (§11).
+- Running agents in GitHub Actions. Ever: see [Privacy](#13-privacy).
+
+## 2. Principles
+
+| Principle | What it means here |
+|---|---|
+| One vacancy per session | Each vacancy gets its own work folder and is processed alone; no batch prompts |
+| Separate contexts | Each agent runs as its own subagent with only the files it needs. The Analyst never sees the profile, so it cannot bend requirements toward the candidate |
+| JSON contracts | Agents write JSON that matches a schema in `pipeline/schemas/`. No prose is parsed by regex |
+| Code checks, LLM judges | Everything mechanical (schema, IDs exist, quotes are verbatim, coverage, gates, score, verdict, certainty) is done by `scripts/pipeline.py`, not by an agent. Agents answer narrow questions |
+| Every claim has a source | A "met" or "partial" requirement, and every strength, cites profile IDs. A citation to an ID that does not exist fails the check |
+| Nothing personal in code | Everything about the person lives in the profile folder, read through one manifest: levels, places, salary, weights. Scripts, role cards and agent files contain only placeholders and shared vocabulary (the level ladder, categories) |
+| Humans decide | Agents propose; the person decides at control points. State-changing steps are scripts |
+| Short replies | Agents reply to the coordinator in ≤5 lines: output path, check result, one-line summary |
+
+## 3. Flow
+
+```
+collector ──> data/candidates_<date>.jsonl + descriptions_<date>.jsonl
+                │
+   pipeline.py prepare --run-date D --n 3      (or --file my_jd.txt)
+                ▼
+work/<work_id>/vacancy.md + meta.json
+                │
+   [Vacancy Analyst]  reads vacancy.md only
+                ▼
+analysis.json ── check-analysis
+                │
+   [0] pipeline.py gate (code) ── fired ─────────────────> result: skip (stage gate)
+                │ passed (or --override)                         │
+   [1] [Match Scorer]  reads analysis.json + profile             │
+                ▼                                                │
+match.json ── check-match                                        │
+   [2] aggregate (code) → score, verdict, certain | uncertain    │
+                │ certain ───────────────────────────────────────┤
+                │ uncertain                                      │
+   [3] [Verdict Judge] → judge.json ── check-judge               │
+                ▼                                                ▼
+   report.md ──> CP1: the person decides ──> pipeline.py decide <work_id> apply|skip
+                                              (decisions.jsonl + features)
+   [4] later: calibrate (code) proposes weights from the decisions
+```
+
+The coordinator is the main Claude Code session. It runs the scripts, starts the subagents with the paths they need and stops at CP1. If a check fails, the coordinator sends the agent the check's error list once; a second failure stops and is shown to the person.
+
+## 4. Control points
+
+| CP | When | v1 | Auto rule |
+|---|---|---|---|
+| CP1 Shortlist | After a fired `gate`, `check-match` or `check-judge` | Yes | Never auto-apply. Auto-skip only when `scoring.auto_skip_hard_conflicts = true` in the manifest **and** the verdict is `skip` because of a fired gate or a hard conflict (§8, §9). Auto-skips are listed in the run summary |
+| CP2 Strategy | Before writing a CV | v2 | — |
+| CP3 Audit stop | Auditor finds a false fact | v2 | — |
+| Final | Before sending | v2 | — |
+
+A gated vacancy is shown at CP1 too: the person can still `decide apply`, or run `gate --override` to send it on to the Scorer.
+
+`decide` appends to `work/decisions.jsonl` and, for `skip`, adds the vacancy link to `settings/exclude.txt`, so the collector stops showing it.
+
+## 5. Profile
+
+### 5.1 Layout
+
+```
+profile/                         # your real data; ignored by git
+  profile.toml                   # the manifest: the only file scripts read first
+  experience/
+    <entry>/knowledge.md         # story + facts (source of truth)
+    <entry>/bullets.md           # CV bullets with IDs + "Do not say"
+```
+
+Templates to copy from: `templates/profile/profile.example.toml`, `templates/profile/experience/_template/`. The demo candidate has the same layout in `examples/alex/`.
+
+Which profile is used: `--profile DIR`, else `profile/` if it exists, else `examples/alex/`. The report always names the profile it used.
+
+### 5.2 Manifest (`profile.toml`)
+
+TOML, read with the standard library's `tomllib`.
+
+```toml
+schema_version = 1
+
+[person]
+name = "Alex Example"
+email = "alex@example.com"
+phone = "+44 7700 900000"
+location = "Bristol, UK"
+links = ["https://github.com/example"]
+
+[search]
+target_roles = ["data engineer", "analytics engineer"]
+levels = ["entry", "junior"]        # the levels you apply for
+level_stretch = 1                   # steps above your highest level that still reach the Scorer
+locations = ["Bristol", "remote"]
+work_modes = ["remote", "hybrid"]
+max_office_days = 2
+relocate = false
+min_salary = 30000
+salary_currency = "GBP"
+right_to_work = ["UK"]              # where the person may work without sponsorship
+needs_sponsorship = false
+hard_no = ["on-call only", "unpaid"]  # phrases that make a vacancy a hard conflict
+
+[scoring]
+apply_min = 70
+stretch_min = 45
+auto_skip_hard_conflicts = false
+
+[scoring.weights]                   # how requirements weigh (§9)
+core = 3
+standard = 2
+minor = 1
+desirable_factor = 0.5
+partial_factor = 0.5
+soft_conflict_penalty = 10
+uncertainty_margin = 7
+
+[[experience]]
+id = "HF"                           # ID prefix: 2-4 capital letters, unique
+title = "Operations Data Analyst"
+org = "Harbourline Freight"
+type = "job"                        # job | project | education | course | general
+start = "2022-03"
+end = "present"
+knowledge = "experience/harbourline/knowledge.md"
+bullets = "experience/harbourline/bullets.md"
+```
+
+Only `person` holds contacts; v1 agents do not need them and are not given them. `level_stretch` (default 1), `max_office_days` (5), `relocate` (false) and `[scoring.weights]` (the values above) are optional: `profile_store.py` fills in the defaults, so code always finds them.
+
+### 5.3 `knowledge.md`
+
+```markdown
+# Operations Data Analyst, Harbourline Freight
+
+## Story
+Free text: context, what you did, how, what came of it. Not citable; it is for you
+and for writing facts.
+
+## Facts
+- [HF-F1] Built a daily Python job that loads 12 depot CSV exports into PostgreSQL.
+- [HF-F2] The job replaced a manual copy-paste that took about 2 hours a day.
+```
+
+A fact is one checkable statement. IDs: `<PREFIX>-F<n>`.
+
+### 5.4 `bullets.md`
+
+```markdown
+## Bullets
+
+### HF-B1
+Automated daily loading of 12 depot exports into PostgreSQL with Python, saving ~2 hours of manual work a day.
+Relies on: HF-F1, HF-F2
+
+## Do not say
+- [HF-X1] Do not say "led": I built it alone but did not manage anyone.
+- [HF-X2] Do not say Airflow: the job ran on cron.
+```
+
+Bullet IDs `<PREFIX>-B<n>`, each with `Relies on:` listing fact IDs of the same profile. Do-not-say IDs `<PREFIX>-X<n>`.
+
+### 5.5 Authority order
+
+When sources disagree, the higher one wins:
+
+1. **Do not say** (a ban beats anything)
+2. **Facts** in `knowledge.md`
+3. **Bullets** in `bullets.md` (wording derived from facts)
+4. **Manifest** `search` and `scoring` (preferences, not experience)
+5. Story text (context only, never cited)
+
+The vacancy text is the only source about the vacancy.
+
+`pipeline.py check-profile` checks: unique prefixes, unique IDs, every `Relies on` ID exists, every file in the manifest exists, every bullet has at least one fact; types and ranges of the settings (levels from the ladder and at least one, `0 ≤ stretch_min ≤ apply_min ≤ 100`, office days 0–5, importance weights above 0, factors 0–1, no unknown weight names).
+
+## 6. Vacancy Analyst
+
+**Input**: `work/<id>/vacancy.md` (title, company, location, link, full text). Nothing else.
+**Output**: `work/<id>/analysis.json`, schema `pipeline/schemas/analysis.schema.json` (version 2).
+
+```json
+{
+  "schema_version": 2,
+  "work_id": "2026-12-01-n3",
+  "requirements": [
+    {"id": "E1", "kind": "essential", "category": "tool", "importance": "core",
+     "importance_note": "In the title and the main duties.", "text": "SQL",
+     "quote": "Strong SQL skills", "years": null},
+    {"id": "D1", "kind": "desirable", "category": "tool", "importance": "minor",
+     "importance_note": "Named once, as a plus.", "text": "dbt",
+     "quote": "Experience with dbt is a plus", "years": null}
+  ],
+  "level": {"stated": "junior", "real": "mid",
+            "quotes": ["3+ years building production pipelines"],
+            "note": "Title says junior; years and ownership say mid."},
+  "logistics": {
+    "country": "UK",
+    "locations": ["London"],
+    "work_mode": "onsite",
+    "office_days_per_week": 5,
+    "sponsorship": "offered",
+    "salary": {"min": null, "max": null, "currency": null, "period": null},
+    "quotes": ["Able to work on site in our London office five days a week."]
+  },
+  "red_flags": [
+    {"id": "RF1", "type": "level_mismatch", "quote": "3+ years", "note": "..."}
+  ],
+  "keywords": [{"term": "dbt", "req_ids": ["D1"]}],
+  "summary": "One to three sentences."
+}
+```
+
+- IDs: essentials `E1..`, desirables `D1..`, red flags `RF1..`.
+- `category`: `skill | tool | experience | education | other` for what the person must know or have done; `location | work_mode | salary | right_to_work` for logistics. Logistics requirements are **not scored** as skills: gates and conflicts cover them, so nothing is counted twice.
+- `importance`: `core` (the role is built on it: in the title or the main duties, said with "strong" or "expert", or repeated), `minor` (named in passing, one tool among many, a general trait), `standard` (the rest); `importance_note` says why, from the advert.
+- `level.real` and `stated`: `entry | junior | mid | senior | lead | unclear`. This ladder is shared vocabulary; where the person stands on it is in their profile.
+- `logistics.sponsorship`: `offered | not_offered | unclear`; salary as numbers with `period` `year | month | day | hour`.
+- `red_flags[].type`: `level_mismatch | sponsorship | location | salary | agency | vague | other`.
+- If the advert does not split essential and desirable, the Analyst decides and says so in `summary`.
+
+**Checks by code** (`check-analysis`): schema; IDs unique and sequential; every quote (requirements, level, logistics, red flags) is found verbatim in `vacancy.md` (whitespace, case, curly quotes and dashes normalised); every `req_ids` entry exists; at least one essential; at least one requirement that is scored; salary min not above max.
+
+## 7. Match Scorer
+
+**Input**: `analysis.json`, the manifest (`search`, `scoring`, `experience`, not `person`) and the knowledge/bullets files it lists.
+**Output**: `work/<id>/match.json`, schema `pipeline/schemas/match.schema.json` (version 2).
+
+```json
+{
+  "schema_version": 2,
+  "work_id": "2026-12-01-n3",
+  "assessments": [
+    {"req_id": "E1", "status": "met", "evidence": ["HF-F1", "PB-F3"],
+     "note": "SQL used daily in both."},
+    {"req_id": "D1", "status": "missing", "evidence": ["HF-X2"],
+     "note": "No dbt; scheduling was cron."}
+  ],
+  "conflicts": [
+    {"field": "work_mode", "severity": "soft", "note": "Three office days; profile allows two."}
+  ],
+  "strengths": [{"text": "Hands-on PostgreSQL loading", "evidence": ["HF-B1"]}],
+  "gaps": [{"text": "No orchestration tool", "req_ids": ["D1"]}],
+  "summary": "One to three sentences."
+}
+```
+
+- `status`: `met | partial | missing | unknown`. `met` and `partial` need ≥1 evidence ID (fact or bullet). `missing` may cite Do-not-say IDs.
+- `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`.
+- `conflicts`: only real differences with `search`, at most one per field. `field`: `location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). Level is not the Scorer's: code compares it with `search.levels` (§9).
+- The Scorer does **not** give a number or a verdict, and does not change the Analyst's importance.
+
+**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`.
+
+## 8. Stage 0: gates (code)
+
+`pipeline.py gate <work_id>` runs after `check-analysis` and before the Scorer. A gate fires only when the case is clear from structured fields; anything unclear passes on.
+
+| Gate | Fires when |
+|---|---|
+| `right_to_work` | the advert says sponsorship is `not_offered`, and the person `needs_sponsorship` or the job's country is not in `right_to_work` (UK and United Kingdom count as the same) |
+| `hard_no` | a `search.hard_no` phrase appears in the advert as whole words, any case |
+| `level` | `level.real` is more than `search.level_stretch` steps above the highest level in `search.levels` |
+| `location` | the job needs office presence (`onsite`, or `office_days_per_week` ≥ 1), it names locations, none matches `search.locations` (plain word matching), and `relocate` is false |
+
+Levels come from the profile only. With `levels = ["junior", "mid"]` and `level_stretch = 1`, a `lead` role (2 steps up) stops at the gate and a `senior` one goes on with a soft level conflict. A senior candidate writes `levels = ["senior", "lead"]`; nothing in code changes. A level below the person's lowest is a soft conflict, never a gate; `unclear` is neither.
+
+`gate` writes `gate.json` (`fired`, `override`). When a gate fires, it also writes `result.json` (verdict `skip`, stage `gate`) and a short `report.md`, and the Scorer does not run. `gate --override` records the person's choice and sends the vacancy on; the report then says the gate was overridden. `check-match` refuses to run without `gate.json` or on a gated vacancy that was not overridden.
+
+## 9. Stage 2: aggregation (code)
+
+Weights live in the profile (`[scoring.weights]`, §5.2):
+
+```
+weight(r)  = weights[r.importance] × (desirable_factor if r is desirable else 1)
+got(r)     = weight(r) × {met: 1, partial: partial_factor, missing: 0, unknown: 0}
+fit        = 100 × Σ got / Σ weight              (scored requirements only)
+score      = max(0, round(fit − soft_conflict_penalty × soft conflicts))
+```
+
+Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, plus a soft `level` conflict from code when the real level is above the person's highest level or below their lowest.
+
+**Verdict**:
+
+1. Any hard conflict → `skip`.
+2. A core essential `missing` → at most `stretch`.
+3. `score ≥ apply_min` → `apply`; `≥ stretch_min` → `stretch`; else `skip`.
+
+**Uncertain** (never with a hard conflict) when any of these holds:
+
+- `score` is less than `uncertainty_margin` away from `apply_min` or `stretch_min`;
+- requirements with status `unknown` carry over 20% of the total weight;
+- rule 2 capped an `apply` at `stretch`.
+
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear).
+
+`report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), conflicts with their source, red flags, strengths, gaps.
+
+## 10. Stage 3: Verdict Judge (LLM, only when uncertain)
+
+Agent **verdict-judge** (`opus`, Read and Write). Input: `vacancy.md`, `analysis.json`, `match.json`, `result.json` and the profile's `search` and `scoring` tables; not the experience files, since the evidence is already in `match.json`. Output: `judge.json`, schema `pipeline/schemas/judge.schema.json`:
+
+```json
+{
+  "schema_version": 1,
+  "work_id": "...",
+  "verdict": "stretch",
+  "confidence": "medium",
+  "reasons": [
+    {"text": "Airflow is core, but the cron and GitHub Actions scheduling is close.", "refs": ["E3", "HF-F3", "BS-F4"]}
+  ],
+  "agrees_with_formula": false
+}
+```
+
+**Checks by code** (`check-judge`): runs only when `result.json` is uncertain; schema (1–3 reasons, each citing at least one ID); every ref is a requirement, a red flag or a profile ID; never `apply` with a hard conflict; `agrees_with_formula` matches the two verdicts.
+
+The report then **recommends the judge's verdict**, with the formula's verdict, score and uncertainty next to it, and the judge's reasons. The person decides either way. A new `check-match` removes an old `judge.json`.
+
+## 11. Stage 4: decisions and calibration
+
+Each line of `work/decisions.jsonl` holds the decision, who made it, the recommended verdict, the stage (`gate | formula | judge`), the formula and judge verdicts, `certain`, the score and the features. Labelled data is collected from the first decision.
+
+`calibrate` comes later, once there are about 20 decisions:
+
+- fits a logistic regression (standard library, a few features, regularised towards the current weights) of "the person applied" on the features;
+- prints how often each verdict matched the person's decision, and suggested weights;
+- changes nothing by itself: the person copies the weights into `[scoring.weights]`.
+
+Known bias: the person only labels what the pipeline showed. Gated vacancies are shown at CP1 too, so they get labels.
+
+## 12. Files
+
+```
+pipeline/roles.md                      # overview of the roles and the coordinator's steps
+pipeline/schemas/analysis.schema.json
+pipeline/schemas/match.schema.json
+pipeline/schemas/judge.schema.json
+.claude/agents/vacancy-analyst.md      # model, tools, card; paths are placeholders
+.claude/agents/match-scorer.md
+.claude/agents/verdict-judge.md
+.claude/commands/vacancy.md            # /vacancy: the coordinator steps for one vacancy
+scripts/pipeline.py                    # prepare, check-profile, check-analysis, gate, check-match,
+                                       # check-judge, decide, eval
+scripts/profile_store.py               # reads manifest + markdown IDs
+scripts/schema_check.py                # stdlib validator for the JSON Schema subset we use
+scripts/test_pipeline.py, test_profile_store.py, test_schema_check.py
+templates/profile/profile.example.toml
+templates/profile/experience/_template/{knowledge.md,bullets.md}
+examples/alex/                         # fictional demo candidate, complete
+examples/vacancies/                    # invented demo adverts (not copied from real ones)
+examples/golden/                       # expected results for eval
+docs/spec_v1.md
+work/                                  # per-vacancy output; ignored by git
+  <work_id>/ vacancy.md meta.json analysis.json gate.json match.json judge.json result.json report.md
+  decisions.jsonl
+profile/                               # real profile; ignored by git
+```
+
+Roles:
+
+| Role | Model | Tools | Sees |
+|---|---|---|---|
+| Coordinator | session model | all | everything; runs scripts, starts subagents |
+| Vacancy Analyst | `sonnet` | Read, Write | `vacancy.md`; writes `analysis.json` |
+| Match Scorer | `opus` | Read, Write | `analysis.json`, profile minus contacts; writes `match.json` |
+| Verdict Judge | `opus` | Read, Write | the work folder, `search` and `scoring`; writes `judge.json`; only when uncertain |
+
+Each agent's rules live in its file in `.claude/agents/` only; `pipeline/roles.md` gives the overview and links to them. Cards say what the role does, its input, output, rules and the reply format. No change history.
+
+Still stdlib-only Python 3.12; no new packages.
+
+## 13. Privacy
+
+README gets a section:
+
+- This repository is public. **Never put real data here.** For your own search, click **Use this template** and make a **private** repository. A fork of a public repository is public, and so are its Actions logs and artifacts.
+- `profile/` and `work/` are ignored by git; keep them that way.
+- Run the agent stages **locally** (Claude Code on your machine). Never in GitHub Actions on a public repository: logs and artifacts are public there.
+- The collector may run in Actions; it reads no personal data.
+- Demo data in `examples/` is invented: the person, employers, projects and adverts.
+
+The repository owner has to tick "Template repository" in Settings for the button to appear.
+
+## 14. Tests and golden set
+
+**Unit tests** (run in CI with the collector tests; no LLM, no keys):
+
+- profile: good demo profile passes; broken fixtures fail with clear errors (duplicate ID, dangling `Relies on`, missing file).
+- schema validator: required fields, enums, types, patterns.
+- `check-analysis`: a quote not in the advert, a duplicate ID, a keyword pointing to a missing requirement.
+- `check-analysis` also: a logistics quote not in the advert, a missing importance, only logistics requirements.
+- `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice.
+- gates one by one, including levels set by the profile (a senior candidate is not stopped by a lead role), the override flow.
+- aggregation: thresholds and the uncertainty margin, importance and desirable weights, the core cap, unknown share, logistics not scored, soft and forced-hard conflicts, level conflicts, weights from the profile, the features.
+- `check-judge`: only when uncertain, refs exist, no `apply` with a hard conflict, `agrees_with_formula`.
+- `decide`: writes decisions with the features, and the exclude line once.
+
+**Golden set** (`examples/golden/`, run by hand with `pipeline.py eval`, costs tokens):
+
+- 4 invented adverts for Alex: a clear `apply` (Kestrel), a `stretch` (Brightwater), a "junior" title that is really mid with a London office five days a week, which must stop at the location gate (Orrery), and a borderline one that must come out uncertain and reach the judge (Fernhollow).
+- For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
+- Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
+
+(Seeded false facts in a CV are for the v2 auditor.)
+
+## 15. Decisions
+
+1. **Manifest format: TOML** (`profile.toml`, standard-library `tomllib`): no parser of our own, no dependency.
+2. **Score and verdict: by code** from the agents' narrow answers (§9). The Scorer never gives a number or a verdict. The whole verdict is not handed to an LLM (§1); an LLM judge looks only at uncertain cases.
+3. **Agents run as Claude Code subagents** (`.claude/agents/`), coordinated by the main session. No API key or package needed.
+4. **`decide skip`** writes `work/decisions.jsonl` and adds the link to `settings/exclude.txt`.
+5. **Judge at CP1**: the report recommends the judge's verdict and shows the formula's verdict and score next to it, with the judge's reasons.
+6. **Location gate** uses plain text matching. Nearby towns go into `search.locations` by hand. A gated vacancy is still shown at CP1.
+7. **Levels live in the profile**: `search.levels` and `search.level_stretch` decide the level gate and conflicts; code keeps only the shared ladder.

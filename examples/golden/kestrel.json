@@ -1,0 +1,12 @@
+{
+ "work_id": "demo-kestrel",
+ "advert": "examples/vacancies/kestrel.md",
+ "about": "A clear fit for Alex: SQL, Python, Git and an automated task are all in the profile.",
+ "essential_any": [["sql"], ["python"], ["git"], ["right to work"]],
+ "level_real": ["entry", "junior"],
+ "verdict": "apply",
+ "not_met": [],
+ "stage": "formula",
+ "certain": true,
+ "importance": {"sql": ["core"], "python": ["core", "standard"], "power bi": ["minor"]}
+}

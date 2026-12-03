@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "analysis.schema.json",
+  "title": "Vacancy Analyst output",
+  "description": "work/<work_id>/analysis.json, written by the Vacancy Analyst from vacancy.md only. See docs/spec_v1.md, section 6.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "work_id",
+    "requirements",
+    "level",
+    "logistics",
+    "red_flags",
+    "keywords",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "work_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "importance",
+          "importance_note",
+          "text",
+          "quote",
+          "years"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[ED][1-9][0-9]*$"
+          },
+          "kind": {
+            "enum": [
+              "essential",
+              "desirable"
+            ]
+          },
+          "category": {
+            "enum": [
+              "skill",
+              "tool",
+              "experience",
+              "education",
+              "other",
+              "location",
+              "work_mode",
+              "salary",
+              "right_to_work"
+            ],
+            "description": "The last four are logistics: covered by gates and conflicts, never scored as skills."
+          },
+          "importance": {
+            "enum": [
+              "core",
+              "standard",
+              "minor"
+            ],
+            "description": "core: the role is built on it; minor: named in passing; standard: the rest."
+          },
+          "importance_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Why, from the advert."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Verbatim from vacancy.md."
+          },
+          "years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 30
+          }
+        }
+      }
+    },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stated",
+        "real",
+        "quotes",
+        "note"
+      ],
+      "properties": {
+        "stated": {
+          "enum": [
+            "entry",
+            "junior",
+            "mid",
+            "senior",
+            "lead",
+            "unclear"
+          ]
+        },
+        "real": {
+          "enum": [
+            "entry",
+            "junior",
+            "mid",
+            "senior",
+            "lead",
+            "unclear"
+          ]
+        },
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    },
+    "logistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "country",
+        "locations",
+        "work_mode",
+        "office_days_per_week",
+        "sponsorship",
+        "salary",
+        "quotes"
+      ],
+      "properties": {
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60,
+          "description": "Country of the job, e.g. UK; null when the advert does not say."
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": "Towns or cities of the office; empty for fully remote or unstated."
+        },
+        "work_mode": {
+          "enum": [
+            "remote",
+            "hybrid",
+            "onsite",
+            "unclear"
+          ]
+        },
+        "office_days_per_week": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 5
+        },
+        "sponsorship": {
+          "enum": [
+            "offered",
+            "not_offered",
+            "unclear"
+          ]
+        },
+        "salary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max",
+            "currency",
+            "period"
+          ],
+          "properties": {
+            "min": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "max": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "currency": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 10
+            },
+            "period": {
+              "enum": [
+                "year",
+                "month",
+                "day",
+                "hour",
+                null
+              ]
+            }
+          }
+        },
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "description": "Verbatim lines the fields above rest on."
+        }
+      }
+    },
+    "red_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "quote",
+          "note"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RF[1-9][0-9]*$"
+          },
+          "type": {
+            "enum": [
+              "level_mismatch",
+              "sponsorship",
+              "location",
+              "salary",
+              "agency",
+              "vague",
+              "other"
+            ]
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term",
+          "req_ids"
+        ],
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "req_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[ED][1-9][0-9]*$"
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    }
+  }
+}

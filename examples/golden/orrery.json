@@ -1,0 +1,11 @@
+{
+ "work_id": "demo-orrery",
+ "advert": "examples/vacancies/orrery.md",
+ "about": "Junior in the title only: 3+ years, on-call and London on site five days. Alex lives in Bristol and does not relocate, so the location gate stops it before the Scorer. Spark, Kafka and Scala are traps (GN-X1) if the person overrides the gate.",
+ "essential_any": [["3+ years", "production"], ["spark", "scala"], ["kafka"], ["london", "on site"]],
+ "level_real": ["mid", "senior"],
+ "verdict": "skip",
+ "not_met": ["spark", "kafka", "scala"],
+ "stage": "gate",
+ "importance": {"kafka": ["core", "standard"], "financial": ["minor", "standard"]}
+}

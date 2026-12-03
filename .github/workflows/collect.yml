@@ -36,6 +36,9 @@ jobs:
           python3 scripts/test_collect.py
           python3 scripts/test_collect_api.py
           python3 scripts/test_state_store.py
+          python3 scripts/test_profile_store.py
+          python3 scripts/test_schema_check.py
+          python3 scripts/test_pipeline.py
 
       # The newest saved state: each run saves under its own key, and a restore takes the newest
       # key with this prefix. The first run starts with no state.

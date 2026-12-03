@@ -1,0 +1,13 @@
+{
+ "work_id": "demo-fernhollow",
+ "advert": "examples/vacancies/fernhollow.md",
+ "about": "Borderline on purpose: SQL, Python and Git are there and dbt only from a personal project, but Snowflake, used every day, is not in the profile. The formula must come out uncertain (a core essential missing or unknown, near a threshold) and send it to the judge.",
+ "essential_any": [["sql"], ["dbt"], ["snowflake"], ["python"]],
+ "level_real": ["entry", "junior"],
+ "verdict": ["apply", "stretch"],
+ "stage": "judge",
+ "certain": false,
+ "importance": {"snowflake": ["core"], "sql": ["core"], "looker": ["minor"]},
+ "not_met": ["snowflake"],
+ "missing": ["snowflake"]
+}

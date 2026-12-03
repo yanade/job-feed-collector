@@ -1,0 +1,90 @@
+# Demo profile: Alex Morgan is invented, and so are the employer, projects and numbers below.
+# It shows a filled-in profile and lets the pipeline run out of the box. Your own profile goes
+# to profile/ (ignored by git): copy templates/profile/ there.
+
+schema_version = 1
+
+[person]
+name = "Alex Morgan"
+email = "alex.morgan@example.com"
+phone = "+44 7700 900123"
+location = "Bristol, UK"
+links = ["https://github.com/example-alex"]
+
+[search]
+target_roles = ["data engineer", "analytics engineer"]
+levels = ["entry", "junior"]
+level_stretch = 1
+locations = ["Bristol", "Bath", "remote"]
+work_modes = ["remote", "hybrid"]
+max_office_days = 2
+relocate = false
+min_salary = 30000
+salary_currency = "GBP"
+right_to_work = ["UK"]
+needs_sponsorship = false
+hard_no = ["unpaid", "commission only"]
+
+[scoring]
+apply_min = 70
+stretch_min = 45
+auto_skip_hard_conflicts = false
+
+[scoring.weights]
+core = 3
+standard = 2
+minor = 1
+desirable_factor = 0.5
+partial_factor = 0.5
+soft_conflict_penalty = 10
+uncertainty_margin = 7
+
+[[experience]]
+id = "HF"
+title = "Operations Data Analyst"
+org = "Harbourline Freight"
+type = "job"
+start = "2022-03"
+end = "present"
+knowledge = "experience/harbourline/knowledge.md"
+bullets = "experience/harbourline/bullets.md"
+
+[[experience]]
+id = "BS"
+title = "Bike-share data pipeline (personal project)"
+org = "Personal project"
+type = "project"
+start = "2024-02"
+end = "2024-06"
+knowledge = "experience/bikeshare/knowledge.md"
+bullets = "experience/bikeshare/bullets.md"
+
+[[experience]]
+id = "DC"
+title = "Data Engineering Evening Course"
+org = "Westmoor Adult Learning"
+type = "course"
+start = "2023-09"
+end = "2024-03"
+knowledge = "experience/course/knowledge.md"
+bullets = "experience/course/bullets.md"
+
+[[experience]]
+id = "ED"
+title = "BSc Geography"
+org = "University of Westmoor"
+type = "education"
+start = "2017-09"
+end = "2020-06"
+knowledge = "experience/degree/knowledge.md"
+bullets = "experience/degree/bullets.md"
+
+[[experience]]
+id = "GN"
+title = "General"
+org = ""
+type = "general"
+start = ""
+end = ""
+knowledge = "experience/general/knowledge.md"
+bullets = "experience/general/bullets.md"
