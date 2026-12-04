@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "audit.schema.json",
+  "title": "Profile Auditor output",
+  "description": "profile/experience/<entry>/audit.json, written by the profile-auditor for one entry; decision is filled in by /profile after the person answers. See docs/spec_v1.md, section 16.8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "entry",
+    "findings",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2,4}$"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "target",
+          "kind",
+          "note",
+          "suggestion"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^A[1-9][0-9]*$"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}-[FBX][1-9][0-9]*$"
+          },
+          "kind": {
+            "enum": [
+              "unsupported",
+              "overclaim",
+              "vague",
+              "contradiction",
+              "bullet_exceeds_facts",
+              "missing_do_not_say",
+              "contact_leak"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "suggestion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "text"
+            ],
+            "properties": {
+              "action": {
+                "enum": [
+                  "edit",
+                  "move_to_story",
+                  "add_do_not_say",
+                  "ask",
+                  "remove"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 400
+              }
+            }
+          },
+          "decision": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    }
+  }
+}

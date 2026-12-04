@@ -44,6 +44,10 @@ Do not read `vacancy.md`, other work folders or anything else.
 - `met` and `partial` cite at least one `-F` or `-B` ID and never a `-X` ID. Cite only IDs that exist;
   a script checks every one.
 - If a Do not say item covers the requirement, it cannot be `met`.
+- Notes, strengths and the summary say no more than the cited lines. Keep their scope and
+  frequency words where they stand: "used PostgreSQL every day; wrote queries" does not become
+  "wrote queries every day", "wrote some tests" does not become "wrote the tests". When in doubt,
+  quote the fact's own words. A Do not say item limits your wording too, not only the status.
 - Importance is the Analyst's; do not change or argue with it.
 - Years: count only what the dates in `experience` support.
 - `conflicts`: only real differences between `logistics` (and the advert's requirements) and `search`,

@@ -51,6 +51,7 @@ def main():
         profile, errors = P.load_profile(folder)
         assert errors == [], errors
         assert sorted(profile["items"]) == ["EX-B1", "EX-F1", "EX-F2", "EX-X1"]
+        assert list(profile["interviews"]) == ["EX"] and profile["warnings"] == []
         shutil.rmtree(folder)
 
         K = "experience/_template/knowledge.md"
@@ -100,6 +101,46 @@ def main():
         s = profile["manifest"]["search"]
         assert (s["level_stretch"], s["max_office_days"], s["relocate"]) == (1, 5, False)
         assert profile["manifest"]["scoring"]["weights"] == P.WEIGHT_DEFAULTS
+        shutil.rmtree(folder)
+        # interview.md: every fact and Do not say item needs a source row (CV or P)
+        I = "experience/_template/interview.md"
+        has(errors_after(tmp, I, "| A limit | What is not true, and what is | P | EX-X1 |\n", ""),
+            "EX-X1 has no row with a source")
+        has(errors_after(tmp, I, "| One line in your words | P |", "| One line in your words | R |"),
+            "only CV (the source CV) and P (the person said it) count, nothing invented")
+        has(errors_after(tmp, I, "| One line in your words | P |", "| One line in your words |  |"),
+            "has no source (CV or P)")
+        has(errors_after(tmp, I, "| P | EX-F1 |", "| P | EX-F1, EX-F9 |"), "EX-F9 is not an ID")
+        has(errors_after(tmp, I, "| P | EX-F1 |", "| P | EX-F1, EX-B1 |"), "EX-B1 is a bullet")
+        has(errors_after(tmp, I, "| P | EX-F1 |", "| EX-F1 |"), "expected 4 columns")
+        has(errors_after(tmp, I, "| Topic | Answer | Source | Facts |", "| Topic | Answer | Facts |"),
+            "the table must start with")
+        has(errors_after(tmp, I, "## Open questions\n", "## Open questions\nNot a list line\n"),
+            "expected '- question'")
+        assert errors_after(tmp, I, "| CV | EX-F2 |", "| CV, P | EX-F2 |") == []
+        assert errors_after(tmp, I, "One line in your words", "Pipes \\| inside an answer") == []
+        folder = from_template(tmp)
+        f = folder / I
+        f.write_text(f.read_text() + "- How many users?\n")
+        profile, errors = P.load_profile(folder)
+        assert errors == [] and len(profile["warnings"]) == 1 and "open question: How many users?" in \
+            profile["warnings"][0], (errors, profile["warnings"])
+        assert [r["ids"] for r in profile["interviews"]["EX"]["rows"]] == [["EX-F1"], ["EX-F2"], ["EX-X1"]]
+        (folder / I).unlink()                     # without interview.md the profile is checked as before
+        assert P.load_profile(folder)[1] == []
+        shutil.rmtree(folder)
+        # contacts from [person] stay in profile.toml
+        has(errors_after(tmp, K, "Another one.", "Another one, mail me at YOU@example.com."),
+            "contains the email from [person]")
+        folder = from_template(tmp)
+        m = folder / M
+        m.write_text(m.read_text().replace('phone = ""', 'phone = "+44 7700 900123"'))
+        assert P.load_profile(folder)[1] == []
+        (folder / "source").mkdir()
+        (folder / "source" / "cv.md").write_text("Call +44 (7700) 900-123 any time.\n")
+        has(P.load_profile(folder)[1], "source/cv.md: contains the phone from [person]")
+        (folder / "source" / "cv.md").write_text("Phone removed.\n")
+        assert P.load_profile(folder)[1] == []
         shutil.rmtree(folder)
         # a comment that holds an ID-like line is ignored
         assert errors_after(tmp, K, "## Facts", "## Facts\n<!--\n- [EX-F1] in a comment\n-->") == []

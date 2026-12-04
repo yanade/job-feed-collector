@@ -5,8 +5,10 @@ The one place that reads a profile; other code calls only these functions.
   find_profile(repo, given=None) -> Path      # --profile, else profile/, else examples/alex/
   load_profile(folder) -> (profile, errors)   # errors: list of strings, empty when all is well
 
-profile = {"dir": Path, "manifest": dict, "items": {ID: item}}
+profile = {"dir": Path, "manifest": dict, "items": {ID: item}, "interviews": {prefix: interview},
+           "warnings": [strings]}
 item    = {"id", "kind": "fact" | "bullet" | "dont", "text", "entry", "file", "relies_on": [fact IDs]}
+interview = {"file", "rows": [{"n", "topic", "answer", "sources", "ids"}], "open": [(n, text)]}
 
 Optional settings (search.max_office_days, search.relocate, search.level_stretch,
 [scoring.weights]) get their defaults here, so callers always find them (docs/spec_v1.md, section 5.2).
@@ -15,7 +17,12 @@ Formats (docs/spec_v1.md, section 5):
   knowledge.md  "## Facts"      lines "- [EX-F1] text"
   bullets.md    "## Bullets"    "### EX-B1", text lines, "Relies on: EX-F1, EX-F2"
                 "## Do not say" lines "- [EX-X1] text"
-HTML comments (<!-- -->) are ignored. Story text is never an item.
+  interview.md  optional, next to knowledge.md (docs/spec_v1.md, section 16.5): a table
+                "| Topic | Answer | Source | Facts |" and "## Open questions" lines "- question".
+                When it exists, every fact and Do not say ID of the entry needs a row with source
+                CV and/or P. Open questions are warnings, not errors.
+HTML comments (<!-- -->) are ignored. Story text is never an item. The email and phone from [person]
+may appear in no experience file and no file in source/.
 """
 
 import re
@@ -27,6 +34,9 @@ PREFIX = re.compile(r"^[A-Z]{2,4}$")
 ITEM_ID = re.compile(r"^([A-Z]{2,4})-([FBX])([1-9][0-9]*)$")
 LIST_ITEM = re.compile(r"^-\s*\[([^\]]*)\]\s*(.*)$")
 KIND = {"F": "fact", "B": "bullet", "X": "dont"}
+INTERVIEW = "interview.md"
+SOURCES = {"CV", "P"}            # the source CV; the person in the interview. Nothing else counts.
+TABLE_HEAD = ["topic", "answer", "source", "facts"]
 LADDER = ("entry", "junior", "mid", "senior", "lead")   # shared vocabulary, lowest first; the person's
 LEVELS = set(LADDER)                                      # own levels are in search.levels
 ENTRY_TYPES = {"job", "project", "education", "course", "general"}
@@ -48,7 +58,7 @@ def find_profile(repo, given=None):
 
 def _sections(text):
     """{heading of a "## " section (lower case): [(line number, line)]}, HTML comments removed."""
-    text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    text = _strip_comments(text)
     sections, current = {}, None
     for n, line in enumerate(text.splitlines(), 1):
         if line.startswith("## "):
@@ -57,6 +67,94 @@ def _sections(text):
         elif current is not None:
             sections[current].append((n, line.rstrip()))
     return sections
+
+
+def _strip_comments(text):
+    return re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+
+
+def parse_interview(text, where):
+    """(interview, errors) from interview.md text; where names the file in messages."""
+    errors, rows, open_q = [], [], []
+    header, in_open = False, False
+    for n, line in enumerate(_strip_comments(text).splitlines(), 1):
+        if line.startswith("## "):
+            in_open = line[3:].strip().lower() == "open questions"
+            continue
+        stripped = line.strip()
+        if in_open:
+            if stripped.startswith("- "):
+                open_q.append((n, stripped[2:].strip()))
+            elif stripped:
+                errors.append(f"{where}:{n}: under '## Open questions' expected '- question'")
+            continue
+        if not stripped.startswith("|"):
+            continue
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", stripped.strip("|"))]
+        if not header:
+            if [c.lower() for c in cells] != TABLE_HEAD:
+                errors.append(f"{where}:{n}: the table must start with | Topic | Answer | Source | Facts |")
+                return {"file": where, "rows": [], "open": open_q}, errors
+            header = True
+            continue
+        if all(re.fullmatch(r":?-+:?", c) for c in cells):
+            continue
+        if len(cells) != 4:
+            errors.append(f"{where}:{n}: expected 4 columns (Topic, Answer, Source, Facts), got {len(cells)}")
+            continue
+        topic, answer, source, facts = cells
+        sources = [x.strip() for x in source.split(",") if x.strip()]
+        bad = [x for x in sources if x not in SOURCES]
+        if not sources:
+            errors.append(f"{where}:{n}: {topic!r} has no source (CV or P)")
+        elif bad:
+            errors.append(f"{where}:{n}: {topic!r} has source {', '.join(bad)}; only CV (the source CV) "
+                          "and P (the person said it) count, nothing invented")
+        ids = [x for x in re.split(r"[,\s]+", facts) if x]
+        rows.append({"n": n, "topic": topic, "answer": answer, "sources": sources if not bad else [],
+                     "ids": ids})
+    if not header:
+        errors.append(f"{where}: no table | Topic | Answer | Source | Facts |")
+    return {"file": where, "rows": rows, "open": open_q}, errors
+
+
+def _interview_errors(entry, interview, items, warnings):
+    errors, backed = [], set()
+    for row in interview["rows"]:
+        for ref in row["ids"]:
+            item = items.get(ref)
+            where = f"{interview['file']}:{row['n']}"
+            if item is None:
+                errors.append(f"{where}: {ref} is not an ID in this profile")
+            elif item["entry"] != entry:
+                errors.append(f"{where}: {ref} belongs to entry {item['entry']}, not {entry}")
+            elif item["kind"] == "bullet":
+                errors.append(f"{where}: {ref} is a bullet; bullets get their sources through 'Relies on'")
+            elif row["sources"]:
+                backed.add(ref)
+    for ref, item in items.items():
+        if item["entry"] == entry and item["kind"] in ("fact", "dont") and ref not in backed:
+            errors.append(f"{interview['file']}: {ref} has no row with a source (CV or P)")
+    for n, q in interview["open"]:
+        warnings.append(f"{interview['file']}:{n}: open question: {q}")
+    return errors
+
+
+def _contact_errors(folder, m, files):
+    """The email and phone from [person] must not appear in experience or source files."""
+    person = m.get("person", {})
+    email = str(person.get("email", "")).strip().lower()
+    digits = re.sub(r"\D", "", str(person.get("phone", "")))
+    phone = re.compile(r"[\s\-().]*".join(map(re.escape, digits))) if len(digits) >= 6 else None
+    errors = []
+    for path in files:
+        text = path.read_text(errors="replace")
+        name = path.relative_to(folder)
+        if "@" in email and email in text.lower():
+            errors.append(f"{name}: contains the email from [person]; contacts belong only in {MANIFEST}")
+        if phone and phone.search(text):
+            errors.append(f"{name}: contains the phone from [person]; contacts belong only in {MANIFEST}")
+    return errors
 
 
 def _list_items(lines, where, errors):
@@ -161,7 +259,7 @@ def _manifest_errors(m):
 def load_profile(folder):
     """Read and check the profile in folder. Returns (profile, errors)."""
     folder = Path(folder)
-    profile = {"dir": folder, "manifest": {}, "items": {}}
+    profile = {"dir": folder, "manifest": {}, "items": {}, "interviews": {}, "warnings": []}
     path = folder / MANIFEST
     if not path.exists():
         return profile, [f"{path}: not found"]
@@ -195,7 +293,7 @@ def load_profile(folder):
                           "file": where.rsplit(":", 1)[0], "relies_on": []}
         return items[item_id]
 
-    bullets_found = []
+    bullets_found, scanned = [], []
     for e in m["experience"]:
         files = {}
         for key in ("knowledge", "bullets"):
@@ -206,6 +304,7 @@ def load_profile(folder):
                 errors.append(f"{MANIFEST}: experience {e['id']}: {key} file {e[key]} not found")
             else:
                 files[key] = (e[key], _sections(p.read_text()))
+                scanned.append(p)
         if "knowledge" in files:
             name, sec = files["knowledge"]
             if "facts" not in sec:
@@ -233,6 +332,19 @@ def load_profile(folder):
                     bullet["text"] = (bullet["text"] + " " + line.strip()).strip()
             for n, item_id, text in _list_items(sec.get("do not say", []), name, errors):
                 add(item_id, "X", text, e["id"], f"{name}:{n}")
+    for e in m["experience"]:
+        p = (folder / e["knowledge"]).resolve().parent / INTERVIEW
+        if p.is_relative_to(folder.resolve()) and p.exists():
+            name = str(p.relative_to(folder.resolve()))
+            interview, ierrors = parse_interview(p.read_text(), name)
+            errors += ierrors
+            profile["interviews"][e["id"]] = interview
+            errors += _interview_errors(e["id"], interview, items, profile["warnings"])
+            scanned.append(p)
+    source = folder / "source"
+    if source.is_dir():
+        scanned += sorted(x for x in source.rglob("*") if x.is_file() and x.suffix in (".md", ".txt"))
+    errors += _contact_errors(folder.resolve(), m, [x.resolve() for x in scanned])
     for bullet, where in bullets_found:
         if not bullet["text"]:
             errors.append(f"{where}: {bullet['id']} has no text")

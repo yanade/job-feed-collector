@@ -141,11 +141,15 @@ For a vacancy from a collector run: `prepare --run-date 2026-12-01 --n 3`.
 ### Your own profile
 
 1. Make a private copy of the repository first (see [Privacy](#privacy)).
-2. Copy `templates/profile/` to `profile/` and rename `profile.example.toml` to `profile.toml`.
-3. For each job, project, course or degree: copy `experience/_template/`, write the story and the facts in `knowledge.md`, the CV bullets and the "Do not say" list in `bullets.md`, and list it in `profile.toml`.
-4. `python3 scripts/pipeline.py check-profile` until it passes.
+2. In Claude Code, in that copy, run `/profile`. It copies the template to `profile/` (ignored by git), asks for your old CV, splits it into entries, asks what a CV never says (levels, places, salary, right to work), then interviews you about one job or project at a time: you tell it what you did, it asks only about what is missing. It never invents anything, shows every draft before writing it, and turns overstatements into "Do not say" items.
+3. `/profile audit PREFIX` has a separate agent read an entry sceptically; you accept or reject each finding.
+4. `python3 scripts/pipeline.py profile-status` shows what is done and what is still open; `check-profile` must pass.
 
-When `profile/` exists, the pipeline uses it instead of the demo. `--profile DIR` picks another folder.
+The full walk-through, with what each step asks and the traps it catches, is in [docs/profile_guide.md](docs/profile_guide.md).
+
+You can also write the files by hand: copy `templates/profile/` to `profile/`, rename `profile.example.toml` to `profile.toml`, and for each job, project, course or degree copy `experience/_template/` and fill in `knowledge.md` (story and facts), `bullets.md` (CV bullets and "Do not say") and, optionally, `interview.md` (where each fact comes from). `examples/alex/` shows a finished profile, the old CV it started from (`source/`) and the interview logs.
+
+When `profile/` exists, the pipeline uses it instead of the demo. `--profile examples/alex` runs the demo again.
 
 ## Privacy
 

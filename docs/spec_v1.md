@@ -1,7 +1,8 @@
 # Spec v1: vacancy analysis and match scoring
 
 Status: **agreed and implemented** (decisions in §15). Includes the staged scoring agreed as v1.1:
-gates, weighted aggregation, uncertainty and the judge (§8–§11).
+gates, weighted aggregation, uncertainty and the judge (§8–§11), and the profile interview with its
+auditor, agreed as v3 (§16). The guide for people is [profile_guide.md](profile_guide.md).
 
 ## 1. Goal
 
@@ -432,7 +433,7 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
 - Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
 
-(Seeded false facts in a CV are for the v2 auditor.)
+Seeded false facts in a CV are for the profile auditor: see the golden interview in §16.9.
 
 ## 15. Decisions
 
@@ -443,3 +444,179 @@ The repository owner has to tick "Template repository" in Settings for the butto
 5. **Judge at CP1**: the report recommends the judge's verdict and shows the formula's verdict and score next to it, with the judge's reasons.
 6. **Location gate** uses plain text matching. Nearby towns go into `search.locations` by hand. A gated vacancy is still shown at CP1.
 7. **Levels live in the profile**: `search.levels` and `search.level_stretch` decide the level gate and conflicts; code keeps only the shared ladder.
+8. **Languages**: the interview is in the person's language; the profile (facts, bullets, Do not say)
+   is written in English, the language of the CVs and adverts. The interviewer translates and shows
+   the English draft for confirmation.
+9. **interview.md is optional**. With it, `check-profile` checks the source of every fact; a profile
+   written by hand is checked as now.
+10. **profile-auditor runs on `opus`**: overclaims are subtle, and it runs once per entry.
+11. **Demo**: an invented CV and invented interview logs for Alex (`examples/alex/source/`, an
+   `interview.md` per entry), so `/profile` can be tried without real data and the golden interview
+   has a reference.
+
+## 16. Profile interview
+
+How a person gets from an old CV to a profile that passes `check-profile` (§5). The guide for people
+is [profile_guide.md](profile_guide.md).
+
+### 16.1 Goal
+
+Get a person from "I have an old CV" to a profile that passes `check-profile` and that the pipeline
+can trust. That means facts with scope and numbers, bullets built only from facts, and a Do not say
+list that stops overclaims.
+
+A CV alone is too thin for this. It makes claims without numbers, hides the person's own part behind
+"contributed to", lists skills with no job behind them, and sometimes contradicts itself. The step
+between a CV and a profile is an **interview**: the person tells what they did, and the interviewer
+asks only about what is missing.
+
+### 16.2 Principles
+
+| Principle | What it means here |
+|---|---|
+| Nothing invented | Every fact comes from the CV or from the person's own words. What is missing stays an open question, never a guess |
+| The person confirms | Drafts are shown before anything is written. A fact the person did not confirm is not written |
+| One entry at a time | One job, project or course per interview round. It can stop and resume another day |
+| Every fact has a source | A sources table per entry records where each fact came from (§16.5) |
+| A fresh reader checks | An auditor that did not take part in the interview reads the drafts for overclaims (§16.8) |
+| Contacts stay in one place | Name, email and phone go only to `[person]`; never into source notes, facts or bullets |
+| Local only | Everything is in `profile/`, which git ignores |
+
+### 16.3 Flow
+
+```
+/profile
+  1. import:     the person pastes a CV (or gives a file) ──> profile/source/cv_original.md
+                 (contacts removed) ──> proposed entries: prefix, title, org, type, dates
+                 ──> the person confirms the list ──> profile.toml [[experience]] blocks
+  2. search:     questions for [search]: roles, levels, level_stretch, places, office days,
+                 relocate, salary, right to work, sponsorship, hard_no ──> profile.toml
+  3. per entry:  free story ──> questions on what is missing (§16.6) ──> interview.md
+                 ──> draft facts, bullets, Do not say ──> the person confirms or edits
+                 ──> knowledge.md, bullets.md
+  4. audit:      [profile-auditor] reads source, interview.md and drafts ──> audit.json
+                 ──> check-audit ──> the person accepts or rejects each finding
+  5. check:      pipeline.py check-profile (with sources) ──> done, or back to step 3
+```
+
+The person can run any step on its own: `/profile import`, `/profile search`, `/profile entry HF`,
+`/profile audit HF`, `/profile status` (which entries are done, which questions are open).
+
+### 16.4 Who does what
+
+| Part | Kind | Why there |
+|---|---|---|
+| `/profile` | the main session, following a command card | An interview is a conversation of many turns. A subagent runs once and returns, so it cannot hold one |
+| profile-auditor | subagent (`opus`, Read and Write) | It needs a fresh context: the interviewer has heard the person's story and reads the drafts kindly |
+| `pipeline.py` | code | Format, IDs, `Relies on`, the source of every fact, the auditor's references |
+| The person | | Tells, answers, confirms. Nothing is written without them |
+
+The person may type or dictate (the system dictation turns speech into text in the chat); the
+interviewer treats both the same.
+
+### 16.5 Files
+
+```
+profile/
+  profile.toml
+  source/cv_original.md          # the CV as pasted, contacts removed
+  experience/<entry>/
+    interview.md                 # sources table and open questions
+    knowledge.md                 # story + facts (format unchanged)
+    bullets.md                   # bullets + Do not say (format unchanged)
+    audit.json                   # the auditor's findings and the person's answers
+```
+
+`interview.md`:
+
+```markdown
+# Interview log: Operations Data Analyst, Harbourline Freight (HF)
+
+| Topic | Answer | Source | Facts |
+|---|---|---|---|
+| Daily load | Python script loads the CSV exports of 12 depots into PostgreSQL | CV, P | HF-F1 |
+| Time saved | Replaced about 2 hours of copy-paste each working day | P | HF-F2 |
+| Scheduling | cron on an on-premises server; never Airflow | P | HF-F3, HF-X2 |
+
+## Open questions
+
+- Who uses the weekly reports, and how often?
+```
+
+- `Source`: `CV` (the source CV), `P` (the person said it in the interview), or both.
+- `Facts`: the fact and Do not say IDs the row backs.
+- An open question is a line under `## Open questions`; answering it moves it into the table.
+
+### 16.6 Interview
+
+The person first tells the story of the entry in their own words. The interviewer then asks only
+about what is still missing from this list:
+
+1. Title, organisation, dates (YYYY-MM), place and work mode; contract or permanent.
+2. Context: what the product or team did, for whom, how big (users, data, traffic, team size).
+3. Their own part, as opposed to the team's.
+4. Scale and numbers: how many, how often, how fast, how much saved or improved.
+5. Result: what changed because of the work; who uses it; is it still in use.
+6. Tools: which they used themselves, and how much (daily, now and then, once).
+7. Responsibility: did they lead, mentor, review, own on-call, talk to users or clients? The real scope.
+8. Proof: a link, a repository, a talk, a certificate; can it be shown (NDA)?
+9. Limits: what a reader might assume but is not true.
+
+Also:
+
+- **Every CV line about this entry** is traced. Each claim becomes a fact, a Do not say item, or a
+  question. A summary or skills-list claim with no entry behind it is asked about ("where did you use
+  Docker?"). If there is no answer, it stays out.
+- **Contradictions** in the CV are asked about before any fact is written.
+- **No leading questions with numbers in them.** Ask "how many users?", never "about 100 users?".
+- The interview is held in the person's language. Profile text is written in English (§15,
+  decision 8); the person confirms the English draft.
+
+### 16.7 Drafting rules
+
+- One fact = one checkable statement: a number, a name or a result. Vague words ("high traffic",
+  "various organisations") go to the story, or become a question.
+- Facts say what the person did; team work is written as "the team ...".
+- Daily and occasional use are kept apart ("used C# now and then").
+- A bullet says no more than its `Relies on` facts. Numbers in a bullet must be in a fact.
+- Do not say comes from the interview: a CV phrase that turned out larger than the truth, a tool they
+  only read about, "led" without reports, "production" for a learning project, any number nobody
+  measured. Each item says what is true instead.
+- A CV bullet often splits into a true fact and a Do not say item. Both are written.
+
+### 16.8 profile-auditor
+
+**Input**: `profile/source/cv_original.md`, the entry's `interview.md`, `knowledge.md` and `bullets.md`.
+Not `[person]`, not other entries. **Output**: `<entry>/audit.json`:
+
+```json
+{
+  "schema_version": 1,
+  "entry": "HF",
+  "findings": [
+    {"id": "A1", "target": "HF-B3", "kind": "bullet_exceeds_facts",
+     "note": "Says 'before reports run'; HF-F5 says only that the checks email the team.",
+     "suggestion": {"action": "edit", "text": "Added data checks that email the team when a depot file is missing or short."}}
+  ],
+  "summary": "One to three sentences."
+}
+```
+
+- `kind`: `unsupported` (no source row backs it), `overclaim`, `vague`, `contradiction`,
+  `bullet_exceeds_facts`, `missing_do_not_say` (a CV phrase the interview showed to be overstated that
+  has no Do not say item), `contact_leak`.
+- `suggestion.action`: `edit`, `move_to_story`, `add_do_not_say`, `ask`, `remove`.
+- The auditor changes no file but `audit.json`. The person accepts or rejects each finding; `/profile`
+  applies the accepted ones and writes the answer into `audit.json` (`"decision": "accepted" |
+  "rejected"`).
+
+**Checks by code** (`check-audit <entry>`): schema; every `target` is an existing ID of this entry;
+finding IDs run `A1, A2, ...`.
+
+### 16.9 Tests and golden set
+
+- **Unit tests** (no LLM): interview-log parsing, sources, contact leaks, `check-audit` and `profile-status`, on fixtures.
+- **Golden interview** (by hand, costs tokens): an invented CV with planted traps (a skill with no
+  job, a "led" with no reports, a contradiction, a number nobody measured) and a script of the
+  person's answers. Expected: each trap ends as a question, a Do not say item or a corrected fact; no
+  fact without a source; the auditor finds a planted bullet that exceeds its facts.

@@ -8,6 +8,8 @@ Usage:
   python3 scripts/pipeline.py prepare --run-date 2026-12-01 --n 3     # a vacancy from a collector run
   python3 scripts/pipeline.py prepare --file advert.md [--id NAME]    # an advert saved as text
   python3 scripts/pipeline.py check-profile
+  python3 scripts/pipeline.py profile-status                          # entries, open questions, audits
+  python3 scripts/pipeline.py check-audit PREFIX                      # the profile-auditor's audit.json
   python3 scripts/pipeline.py check-analysis WORK_ID
   python3 scripts/pipeline.py gate WORK_ID [--override]               # stage 0: clear-cut skips
   python3 scripts/pipeline.py check-match WORK_ID                     # stage 2: score, verdict, report
@@ -156,7 +158,7 @@ def norm(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def load_json(path, schema_name, work_id):
+def load_json(path, schema_name, work_id, key="work_id"):
     if not path.exists():
         raise Failed([f"{path} not found"])
     try:
@@ -164,8 +166,8 @@ def load_json(path, schema_name, work_id):
     except json.JSONDecodeError as e:
         raise Failed([f"{path.name}: not valid JSON: {e}"])
     errors = V.errors(value, json.loads((SCHEMAS / schema_name).read_text()))
-    if not errors and value["work_id"] != work_id:
-        errors.append(f"$.work_id is {value['work_id']!r}, expected {work_id!r}")
+    if not errors and value[key] != work_id:
+        errors.append(f"$.{key} is {value[key]!r}, expected {work_id!r}")
     if errors:
         raise Failed([f"{path.name} {e}" for e in errors])
     return value
@@ -694,6 +696,61 @@ def eval_golden(work, golden_dir):
     return out
 
 
+# ---- profile: audit and status (docs/spec_v1.md, section 16)
+
+def entry_dir(profile, prefix):
+    for e in profile["manifest"].get("experience", []):
+        if e.get("id") == prefix:
+            return (Path(profile["dir"]) / e["knowledge"]).parent
+    raise Failed([f"no experience entry {prefix!r} in the profile"])
+
+
+def check_audit(profile_dir, prefix):
+    profile = load_checked_profile(profile_dir)
+    path = entry_dir(profile, prefix) / "audit.json"
+    audit = load_json(path, "audit.schema.json", prefix, key="entry")
+    errors = sequential([f["id"] for f in audit["findings"]], "A", "findings")
+    for f in audit["findings"]:
+        item = profile["items"].get(f["target"])
+        if item is None:
+            errors.append(f"{f['id']}: {f['target']} is not an ID in the profile")
+        elif item["entry"] != prefix:
+            errors.append(f"{f['id']}: {f['target']} belongs to entry {item['entry']}, not {prefix}")
+    if errors:
+        raise Failed([f"audit.json {e}" for e in errors])
+    return audit
+
+
+def profile_status(profile_dir):
+    """Lines: one per entry, then the problems. Works on a profile that does not pass yet."""
+    profile, errors = P.load_profile(profile_dir)
+    lines = [f"profile {profile_dir}"]
+    items = profile["items"].values()
+    for e in profile["manifest"].get("experience", []):
+        prefix = e.get("id", "?")
+        mine = [i["kind"] for i in items if i["entry"] == prefix]
+        parts = [f"{mine.count('fact')} facts, {mine.count('bullet')} bullets, {mine.count('dont')} do-not-say"]
+        interview = profile["interviews"].get(prefix)
+        parts.append(f"interview: {len(interview['open'])} open questions" if interview else "no interview")
+        try:
+            audit_path = entry_dir(profile, prefix) / "audit.json"
+        except Failed:
+            audit_path = None
+        if audit_path and audit_path.exists():
+            try:
+                findings = json.loads(audit_path.read_text()).get("findings", [])
+                undecided = sum("decision" not in f for f in findings)
+                parts.append(f"audit: {len(findings)} findings, {undecided} undecided")
+            except json.JSONDecodeError:
+                parts.append("audit: not valid JSON")
+        else:
+            parts.append("no audit")
+        lines.append(f"  {prefix:<4} {e.get('title', '')}: " + "; ".join(parts))
+    lines.append(f"errors: {len(errors)}, warnings: {len(profile['warnings'])}")
+    lines += [f"  error: {x}" for x in errors] + [f"  warning: {x}" for x in profile["warnings"]]
+    return lines, not errors
+
+
 # ---- command line
 
 def main(argv=None):
@@ -710,6 +767,8 @@ def main(argv=None):
     p.add_argument("--id")
     p.add_argument("--force", action="store_true")
     sub.add_parser("check-profile")
+    sub.add_parser("profile-status")
+    sub.add_parser("check-audit").add_argument("entry")
     for name in ("check-analysis", "check-match", "check-judge"):
         sub.add_parser(name).add_argument("work_id")
     gp = sub.add_parser("gate")
@@ -739,6 +798,17 @@ def main(argv=None):
             kinds = [i["kind"] for i in profile["items"].values()]
             print(f"profile {profile_dir} ok: {len(profile['manifest']['experience'])} entries, "
                   f"{kinds.count('fact')} facts, {kinds.count('bullet')} bullets, {kinds.count('dont')} do-not-say")
+            for w in profile["warnings"]:
+                print(f"  warning: {w}")
+        elif args.cmd == "profile-status":
+            lines, ok = profile_status(profile_dir)
+            print("\n".join(lines))
+            if not ok:
+                return 1
+        elif args.cmd == "check-audit":
+            audit = check_audit(profile_dir, args.entry)
+            undecided = sum("decision" not in f for f in audit["findings"])
+            print(f"audit {args.entry} ok: {len(audit['findings'])} findings, {undecided} waiting for the person")
         elif args.cmd == "check-analysis":
             a = check_analysis(args.work, args.work_id)
             ess = sum(r["kind"] == "essential" for r in a["requirements"])

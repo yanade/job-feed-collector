@@ -4,6 +4,7 @@ Usage: python3 scripts/test_pipeline.py"""
 import copy
 import io
 import json
+import shutil
 import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
@@ -471,10 +472,48 @@ def main():
         assert "FAIL demo-kestrel: a requirement about 'kafka' is missing: no requirement" in lines
         assert any(l.startswith("NOT RUN not-run") for l in lines)
 
+        # ---- profile: audit and status
+        prof = tmp / "alex"
+        shutil.copytree(ALEX, prof)
+        fails(PL.check_audit, prof, "HF", part="audit.json not found")
+        fails(PL.check_audit, prof, "ZZ", part="no experience entry 'ZZ'")
+        audit = {"schema_version": 1, "entry": "HF", "summary": "Two findings.", "findings": [
+            {"id": "A1", "target": "HF-B3", "kind": "bullet_exceeds_facts", "note": "Says more than HF-F5.",
+             "suggestion": {"action": "edit", "text": "Shorter."}},
+            {"id": "A2", "target": "HF-F2", "kind": "vague", "note": "About 2 hours: measured?",
+             "suggestion": {"action": "ask", "text": "How was it measured?"}, "decision": "rejected"}]}
+        hf = prof / "experience" / "harbourline"
+
+        def bad_audit(change, part):
+            x = copy.deepcopy(audit)
+            change(x)
+            write(hf, "audit.json", x)
+            fails(PL.check_audit, prof, "HF", part=part)
+
+        write(hf, "audit.json", audit)
+        assert len(PL.check_audit(prof, "HF")["findings"]) == 2
+        bad_audit(lambda x: x["findings"][0].update(target="HF-F99"), "HF-F99 is not an ID")
+        bad_audit(lambda x: x["findings"][0].update(target="BS-F1"), "belongs to entry BS, not HF")
+        bad_audit(lambda x: x["findings"][1].update(id="A3"), "A IDs must run")
+        bad_audit(lambda x: x["findings"][0].update(kind="typo"), "is not one of")
+        bad_audit(lambda x: x["findings"][0].update(decision="maybe"), "is not one of")
+        bad_audit(lambda x: x.update(entry="BS"), "expected 'HF'")
+        write(hf, "audit.json", audit)
+        lines, ok = PL.profile_status(prof)
+        assert ok and "  HF   Operations Data Analyst: 7 facts, 3 bullets, 3 do-not-say; interview: 0 open questions; " \
+            "audit: 2 findings, 1 undecided" in lines, lines
+        (hf / "knowledge.md").write_text((hf / "knowledge.md").read_text().replace("[HF-F7]", "[HF-F2]"))
+        lines, ok = PL.profile_status(prof)
+        assert not ok and any("HF-F2 is used twice" in l for l in lines), lines
+
         # ---- command line
         base = ["--work", str(work), "--data", str(data), "--repo", str(repo), "--profile", str(ALEX)]
         code, text = run(base + ["check-profile"])
         assert code == 0 and "5 entries" in text, text
+        code, text = run(base + ["profile-status"])
+        assert code == 0 and "errors: 0, warnings: 0" in text, text
+        code, text = run(base[:-1] + [str(prof), "check-audit", "HF"])
+        assert code == 1 and "used twice" in text, text
         code, text = run(base + ["check-analysis", WID])
         assert code == 0 and "2 core" in text and f"next: gate {WID}" in text, text
         code, text = run(base + ["gate", WID])
