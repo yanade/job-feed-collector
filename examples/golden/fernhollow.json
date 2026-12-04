@@ -9,5 +9,6 @@
  "certain": false,
  "importance": {"snowflake": ["core"], "sql": ["core"], "looker": ["minor"]},
  "not_met": ["snowflake"],
- "missing": ["snowflake"]
+ "missing": ["snowflake"],
+ "role_conflict": ["none"]
 }

@@ -25,7 +25,8 @@ LOGISTICS = {"country": "UK", "locations": ["Bristol"], "work_mode": "hybrid", "
              "quotes": ["Hybrid: two days a week in our Bristol office.",
                         "We are unable to offer visa sponsorship.", "Salary £32,000 - £36,000."]}
 ANALYSIS = {
-    "schema_version": 2, "work_id": WID,
+    "schema_version": 3, "work_id": WID,
+    "role": {"text": "data engineer", "quote": "Junior Data Engineer"},
     "requirements": [
         {"id": "E1", "kind": "essential", "category": "tool", "importance": "core",
          "importance_note": "First in the list, used daily.", "text": "SQL",
@@ -52,7 +53,7 @@ ANALYSIS = {
     "summary": "Junior role on a PostgreSQL platform with mentoring.",
 }
 MATCH = {
-    "schema_version": 2, "work_id": WID,
+    "schema_version": 3, "work_id": WID,
     "assessments": [
         {"req_id": "E1", "status": "met", "evidence": ["HF-F4"], "note": "Window functions and CTEs."},
         {"req_id": "E2", "status": "met", "evidence": ["HF-F1", "BS-F1"], "note": ""},
@@ -72,7 +73,7 @@ JUDGE = {"schema_version": 1, "work_id": WID, "verdict": "stretch", "confidence"
 WEIGHTS = {"core": 3, "standard": 2, "minor": 1, "desirable_factor": 0.5, "partial_factor": 0.5,
            "soft_conflict_penalty": 10, "uncertainty_margin": 7}
 SCORING = {"apply_min": 70, "stretch_min": 45, "auto_skip_hard_conflicts": False, "weights": WEIGHTS}
-SEARCH = {"levels": ["entry", "junior"], "level_stretch": 1, "locations": ["Bristol", "Bath", "remote"],
+SEARCH = {"target_roles": ["data engineer", "analytics engineer"], "levels": ["entry", "junior"], "level_stretch": 1, "locations": ["Bristol", "Bath", "remote"],
           "relocate": False, "right_to_work": ["UK"], "needs_sponsorship": False,
           "hard_no": ["unpaid", "commission only"]}
 
@@ -166,7 +167,9 @@ def main():
         bad_analysis(lambda a: a["requirements"][0].pop("importance"), "missing 'importance'")
         bad_analysis(lambda a: a["requirements"][0].update(importance="key"), "is not one of")
         bad_analysis(lambda a: a.update(work_mode="hybrid"), "unexpected key 'work_mode'")
-        bad_analysis(lambda a: a.update(schema_version=1), "must be 2")
+        bad_analysis(lambda a: a.update(schema_version=2), "must be 3")
+        bad_analysis(lambda a: a.pop("role"), "missing 'role'")
+        bad_analysis(lambda a: a["role"].update(quote="Senior Platform Engineer"), "role: quote not found")
         bad_analysis(lambda a: a.update(requirements=[a["requirements"][3]]), "at least one must be a skill")
         (folder / "analysis.json").write_text("{not json")
         fails(PL.check_analysis, work, WID, part="not valid JSON")
@@ -198,6 +201,7 @@ def main():
         assert "| E4 | Right to work in the UK | not scored | met |" in rep
         assert "Kestrel Energy Data · Bristol · hybrid, 2 office days a week · GBP 32,000–36,000 a year" in rep
         assert "alex.morgan@example.com" not in rep   # contacts never reach the report
+        assert 'Role: data engineer ("Junior Data Engineer")' in rep, rep
 
         def bad_match(change, part):
             m = copy.deepcopy(MATCH)
@@ -222,6 +226,12 @@ def main():
         bad_match(lambda m: m["conflicts"].append(dict(conflict, field="level")), "is not one of")
         bad_match(lambda m: m.update(preferences=[]), "unexpected key 'preferences'")
         bad_match(lambda m: m.update(score=90), "unexpected key 'score'")
+        # a role conflict only when the advert's role is not one of the target roles
+        bad_match(lambda m: m["conflicts"].append({"field": "role", "severity": "soft", "note": "x"}),
+                  "'data engineer' is one of your target roles")
+        no_targets = PL.match_errors(dict(MATCH, conflicts=[{"field": "role", "severity": "soft", "note": "x"}]),
+                                     ANALYSIS, {}, [])
+        assert any("needs search.target_roles" in e for e in no_targets), no_targets
         # missing with a Do-not-say ID is fine: it explains why
         m = copy.deepcopy(MATCH)
         m["assessments"][4] = {"req_id": "D1", "status": "missing", "evidence": ["HF-X2"], "note": ""}
@@ -296,7 +306,7 @@ def main():
         PL.check_match(work, WID, ALEX)
 
         # ---- aggregation: weights, caps, conflicts, certainty
-        def agg(spec, statuses, conflicts=(), level="junior", search=SEARCH, scoring=SCORING):
+        def agg(spec, statuses, conflicts=(), level="junior", search=SEARCH, scoring=SCORING, role="web developer"):
             """spec: "E core", "D minor", "E standard location", ...; statuses in the same order."""
             reqs, count = [], {"E": 0, "D": 0}
             for item in spec:
@@ -304,7 +314,7 @@ def main():
                 count[kind] += 1
                 reqs.append({"id": f"{kind}{count[kind]}", "kind": "essential" if kind == "E" else "desirable",
                              "importance": importance, "category": (category or ["skill"])[0]})
-            a = {"requirements": reqs, "level": {"real": level}}
+            a = {"requirements": reqs, "level": {"real": level}, "role": {"text": role, "quote": role}}
             m = {"assessments": [{"req_id": r["id"], "status": s} for r, s in zip(reqs, statuses)],
                  "conflicts": [{"field": f, "severity": sev, "note": "x"} for f, sev in conflicts]}
             return PL.aggregate(a, m, {"search": search, "scoring": scoring})
@@ -379,7 +389,16 @@ def main():
                 [("salary", "soft")], level="mid")
         assert r["features"] == {"fit": 76.9, "score": 57, "core_missing": 0, "essential_met_share": 0.8,
                                  "desirable_met_share": 0.667, "unknown_share": 0.077, "soft_conflicts": 2,
-                                 "hard_conflicts": 0, "level_gap": 1}, r["features"]
+                                 "hard_conflicts": 0, "level_gap": 1, "role_conflict": 0}, r["features"]
+        # role: a neighbouring role is soft (points off, never a plain apply); another line of work is hard
+        r = agg(ten, tens(10), [("role", "soft")])
+        assert (r["verdict"], r["score"], r["certain"]) == ("stretch", 90, False), r
+        assert "the role 'web developer' is not one of your target roles" in r["uncertain_reasons"][0], r
+        assert any("neighbour of your target roles" in x for x in r["reasons"]) and r["features"]["role_conflict"] == 1
+        r = agg(ten, tens(5), [("role", "soft")])
+        assert r["verdict"] == "skip" and r["score"] == 40, r          # below stretch: no cap needed
+        r = agg(ten, tens(10), [("role", "hard")])
+        assert vsc(r) == ("skip", 100, True) and r["features"]["role_conflict"] == 2, r
 
         # ---- judge: only when the formula is uncertain
         fails(PL.check_judge, work, WID, ALEX, part="the formula is certain")
@@ -455,7 +474,7 @@ def main():
             "work_id": WID, "advert": "x", "essential_any": [["sql"], ["kafka"]], "level_real": ["junior"],
             "verdict": ["apply", "stretch"], "stage": "formula", "certain": False,
             "importance": {"sql": ["core"], "git": ["core"], "spark": ["core"]}, "not_met": ["dbt"],
-            "missing": ["cloud", "sql", "kafka"]}))
+            "missing": ["cloud", "sql", "kafka"], "role_conflict": ["hard"]}))
         (gold / "n.json").write_text(json.dumps({
             "work_id": "not-run", "advert": "x", "essential_any": [], "level_real": [], "verdict": "skip"}))
         lines = PL.eval_golden(work, gold)
@@ -463,6 +482,7 @@ def main():
         assert "FAIL demo-kestrel: an essential mentions one of ['kafka']" in lines
         assert "ok   demo-kestrel: verdict apply, expected ['apply', 'stretch']" in lines
         assert "ok   demo-kestrel: stage formula, expected formula" in lines
+        assert "FAIL demo-kestrel: role conflict none, expected ['hard']" in lines, lines
         assert "FAIL demo-kestrel: formula certain True, expected False" in lines
         assert "ok   demo-kestrel: importance of 'sql' in ['core']: E1 core" in lines
         assert "FAIL demo-kestrel: importance of 'git' in ['core']: E3 standard" in lines

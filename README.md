@@ -7,7 +7,7 @@ score and the verdict. You make the final call on every vacancy.
 
 The repository holds nobody's search and nobody's profile. Your roles, queries and employers go into
 repository variables or ignored settings files; your profile stays in an ignored folder on your
-machine. An invented demo candidate and four invented adverts make it run out of the box.
+machine. An invented demo candidate and five invented adverts make it run out of the box.
 
 **New here?** [docs/getting_started.md](docs/getting_started.md) walks you from your own copy to a
 decision on your first real vacancy.
@@ -189,10 +189,10 @@ vacancy (collector run or a text file)
 
 | Step | Who | What |
 |---|---|---|
-| Vacancy Analyst | agent (sonnet) | Requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote and an importance (`core`, `standard`, `minor`); stated and real level; logistics; red flags |
+| Vacancy Analyst | agent (sonnet) | The role the advert is for; requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote and an importance (`core`, `standard`, `minor`); stated and real level; logistics; red flags |
 | Gate | code | Stops a vacancy only when it clearly cannot work: no right to work, a `hard_no` phrase, a level too far above yours, an office outside your places. You still see it and can send it on with `gate --override` |
-| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; real conflicts with your preferences. No number |
-| Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain |
+| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; real conflicts with your preferences, including a role that is not one of your target roles. No number |
+| Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain. A neighbouring role is at most `stretch`, another line of work is `skip` |
 | Verdict Judge | agent (opus), only when uncertain | Reads the whole case, recommends a verdict with up to three reasons citing IDs |
 | You | | Decide. `skip` also adds the link to `settings/exclude.txt`. Every decision is logged with the numbers behind it, so the weights can be tuned to your choices later |
 
@@ -203,16 +203,17 @@ the code. Who does what, step by step: [pipeline/roles.md](pipeline/roles.md).
 
 ### Try it on the demo candidate
 
-`examples/alex/` is an invented candidate; `examples/vacancies/` holds four invented adverts. Without a
+`examples/alex/` is an invented candidate; `examples/vacancies/` holds five invented adverts. Without a
 `profile/` folder the pipeline uses the demo:
 
 ```
 /vacancy --file examples/vacancies/kestrel.md --id demo-kestrel
 ```
 
-After the four demo adverts (`demo-kestrel`, `demo-brightwater`, `demo-orrery`, `demo-fernhollow`),
+After the five demo adverts (`demo-kestrel`, `demo-brightwater`, `demo-orrery`, `demo-fernhollow`, `demo-larkspur`),
 `python3 scripts/pipeline.py eval` compares the results with `examples/golden/`: requirements and their
 importance, real level, where the run ended (Orrery stops at the gate, Fernhollow must reach the judge),
+the role check (Larkspur is a front-end role, another line of work for Alex),
 the verdict, and traps the Scorer must not fall for (claiming Airflow when the profile says cron).
 Once you have `profile/`, `--profile examples/alex` runs the demo again.
 
@@ -239,8 +240,8 @@ python3 scripts/test_schema_check.py
 python3 scripts/test_pipeline.py
 ```
 
-Made-up data and a fake network: no keys and no AI. Agent output is written by hand in the tests. The
-workflow runs them before every collection. The golden set (`pipeline.py eval`) is separate, because it
+Made-up data and a fake network: no keys and no AI. Agent output is written by hand in the tests. They
+run on every push and pull request (`.github/workflows/tests.yml`) and before every collection. The golden set (`pipeline.py eval`) is separate, because it
 runs the agents and costs tokens.
 
 ## Repository layout
@@ -249,7 +250,7 @@ runs the agents and costs tokens.
 |---|---|
 | `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) and their tests |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
-| `.github/workflows/collect.yml` | The collection run |
+| `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
 | `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output is checked against |
 | `templates/profile/` | The profile template |

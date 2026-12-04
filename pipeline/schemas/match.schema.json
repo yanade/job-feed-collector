@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 2
+      "const": 3
     },
     "work_id": {
       "type": "string",
@@ -64,7 +64,7 @@
     },
     "conflicts": {
       "type": "array",
-      "description": "Only real differences between the advert and search; level conflicts come from code.",
+      "description": "Only real differences between the advert and search; level conflicts come from code. role: the advert's role is not one of search.target_roles (soft: a neighbouring role; hard: another line of work).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -76,6 +76,7 @@
         "properties": {
           "field": {
             "enum": [
+              "role",
               "location",
               "work_mode",
               "salary",

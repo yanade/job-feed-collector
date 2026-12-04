@@ -8,5 +8,6 @@
  "not_met": [],
  "stage": "formula",
  "certain": true,
- "importance": {"sql": ["core"], "python": ["core", "standard"], "power bi": ["minor"]}
+ "importance": {"sql": ["core"], "python": ["core", "standard"], "power bi": ["minor"]},
+ "role_conflict": ["none"]
 }

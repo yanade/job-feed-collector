@@ -198,7 +198,8 @@ def analysis_errors(a, advert):
                       f"({', '.join(LOGISTICS)} are not scored)")
     errors += sequential([f["id"] for f in a["red_flags"]], "RF", "red_flags")
     text = norm(advert)
-    quotes = [(r["id"], r["quote"]) for r in reqs] + [("level", q) for q in a["level"]["quotes"]]
+    quotes = [(r["id"], r["quote"]) for r in reqs] + [("role", a["role"]["quote"])]
+    quotes += [("level", q) for q in a["level"]["quotes"]]
     quotes += [("logistics", q) for q in a["logistics"]["quotes"]]
     quotes += [(f["id"], f["quote"]) for f in a["red_flags"]]
     for where, q in quotes:
@@ -223,8 +224,14 @@ def check_analysis(work, work_id):
     return a
 
 
-def match_errors(m, a, items):
+def match_errors(m, a, items, target_roles=None):
     errors = []
+    targets = [norm(r) for r in (target_roles or [])]
+    for c in m["conflicts"]:
+        if c["field"] == "role" and not targets:
+            errors.append("conflicts: role needs search.target_roles in the profile; there are none")
+        elif c["field"] == "role" and norm(a["role"]["text"]) in targets:
+            errors.append(f"conflicts: role {a['role']['text']!r} is one of your target roles, not a conflict")
     kinds = {r["id"]: r["kind"] for r in a["requirements"]}
     seen = [x["req_id"] for x in m["assessments"]]
     for rid in kinds:
@@ -356,7 +363,8 @@ def run_gate(work, work_id, profile_dir, override=False):
 # ---- stage 2: aggregation
 
 FEATURES = ("fit", "score", "core_missing", "essential_met_share", "desirable_met_share", "unknown_share",
-            "soft_conflicts", "hard_conflicts", "level_gap")
+            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict")
+ROLE_CONFLICT = {None: 0, "soft": 1, "hard": 2}                    # the feature: none, a neighbour, another line
 
 
 def aggregate(a, m, manifest):
@@ -399,9 +407,11 @@ def aggregate(a, m, manifest):
     score = max(0, round(fit - w["soft_conflict_penalty"] * len(soft)))
     core_missing = [r["id"] for r in scored if r["kind"] == "essential" and r["importance"] == "core"
                     and status[r["id"]] == "missing"]
+    role = next((c["severity"] for c in conflicts if c["field"] == "role"), None)
     apply_min, stretch_min = scoring["apply_min"], scoring["stretch_min"]
     verdict = "apply" if score >= apply_min else "stretch" if score >= stretch_min else "skip"
-    capped = verdict == "apply" and bool(core_missing) and not hard
+    # a missing core essential, or a role that is only a neighbour of yours, is never a plain apply
+    capped = verdict == "apply" and (bool(core_missing) or role == "soft") and not hard
     if capped:
         verdict = "stretch"
     if hard:
@@ -414,8 +424,11 @@ def aggregate(a, m, manifest):
                 uncertain.append(f"score {score} is within {w['uncertainty_margin']} of {name} {t}")
         if unknown_share > UNKNOWN_LIMIT:
             uncertain.append(f"requirements with status unknown carry {round(100 * unknown_share)}% of the weight")
-        if capped:
+        if capped and core_missing:
             uncertain.append(f"score {score} is apply, but core essential {', '.join(core_missing)} is missing")
+        if capped and role == "soft":
+            uncertain.append(f"score {score} is apply, but the role {a['role']['text']!r} is not one of "
+                             f"your target roles {search['target_roles']}")
 
     line = f"score {score} of 100: fit {round(fit)}"
     if soft:
@@ -424,13 +437,16 @@ def aggregate(a, m, manifest):
     reasons += [f"hard conflict: {c['field']}: {c['note']}" for c in hard]
     if core_missing:
         reasons.append(f"core essential missing: {', '.join(core_missing)} (verdict at most stretch)")
+    if role == "soft":
+        reasons.append(f"role {a['role']['text']!r} is a neighbour of your target roles, not one of them "
+                       "(verdict at most stretch)")
     reasons += [f"soft conflict: {c['field']}: {c['note']}" for c in soft]
 
     features = {"fit": round(fit, 1), "score": score, "core_missing": len(core_missing),
                 "essential_met_share": share([r for r in scored if r["kind"] == "essential"]),
                 "desirable_met_share": share([r for r in scored if r["kind"] == "desirable"]),
                 "unknown_share": round(unknown_share, 3), "soft_conflicts": len(soft),
-                "hard_conflicts": len(hard), "level_gap": gap}
+                "hard_conflicts": len(hard), "level_gap": gap, "role_conflict": ROLE_CONFLICT[role]}
     return {"verdict": verdict, "formula_verdict": verdict, "score": score, "certain": not uncertain,
             "uncertain_reasons": uncertain, "conflicts": conflicts,
             "hard_conflicts": [f"{c['field']}: {c['note']}" for c in hard], "core_missing": core_missing,
@@ -456,7 +472,7 @@ def check_match(work, work_id, profile_dir):
     a = check_analysis(work, work_id)
     g = gate_state(folder, work_id)
     m = load_json(folder / "match.json", "match.schema.json", work_id)
-    errors = match_errors(m, a, profile["items"])
+    errors = match_errors(m, a, profile["items"], profile["manifest"]["search"]["target_roles"])
     if errors:
         raise Failed([f"match.json {e}" for e in errors])
     (folder / "judge.json").unlink(missing_ok=True)
@@ -556,7 +572,8 @@ def report(meta, a, m, result, items):
                   + "; ".join(f"{g['gate']}: {g['reason']}" for g in result["gates"]), ""]
     if result["auto_skip_allowed"]:
         lines += ["Auto-skip is allowed by the profile (hard conflict).", ""]
-    lines += [f"Level: stated {a['level']['stated']}, real {a['level']['real']}. {a['level']['note']}", "",
+    lines += [f"Role: {a['role']['text']} (\"{a['role']['quote']}\")", "",
+              f"Level: stated {a['level']['stated']}, real {a['level']['real']}. {a['level']['note']}", "",
               f"Vacancy: {a['summary']}", ""]
     if m:
         lines += [f"Match: {m['summary']}", "", "## Requirements", "",
@@ -642,7 +659,8 @@ def eval_golden(work, golden_dir):
 
     Golden keys: work_id, advert, essential_any (lists of words, one must appear in an essential),
     level_real (allowed), verdict (one or a list), and optionally stage (gate | formula | judge, or a list),
-    certain (true | false), importance ({word: allowed importances of the most important requirement whose text has it}),
+    certain (true | false), role_conflict (allowed: none | soft | hard; not checked when the gate stopped it),
+    importance ({word: allowed importances of the most important requirement whose text has it}),
     not_met (words no met requirement may mention) and missing (words whose requirements must all be
     missing: a neighbouring tool is not partial)."""
     out = []
@@ -671,6 +689,9 @@ def eval_golden(work, golden_dir):
         if "certain" in g:
             checks.append((result["certain"] == g["certain"],
                            f"formula certain {result['certain']}, expected {g['certain']}"))
+        if "role_conflict" in g and result["stage"] != "gate":
+            got = {0: "none", 1: "soft", 2: "hard"}[result["features"]["role_conflict"]]
+            checks.append((got in g["role_conflict"], f"role conflict {got}, expected {g['role_conflict']}"))
         for word, levels in g.get("importance", {}).items():
             # the main requirement about the word: the most important one that mentions it
             found = [r for r in a["requirements"] if word in norm(r["text"])]

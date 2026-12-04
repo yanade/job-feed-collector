@@ -208,12 +208,13 @@ The vacancy text is the only source about the vacancy.
 ## 6. Vacancy Analyst
 
 **Input**: `work/<id>/vacancy.md` (title, company, location, link, full text). Nothing else.
-**Output**: `work/<id>/analysis.json`, schema `pipeline/schemas/analysis.schema.json` (version 2).
+**Output**: `work/<id>/analysis.json`, schema `pipeline/schemas/analysis.schema.json` (version 3).
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "work_id": "2026-12-01-n3",
+  "role": {"text": "data engineer", "quote": "Junior Data Engineer"},
   "requirements": [
     {"id": "E1", "kind": "essential", "category": "tool", "importance": "core",
      "importance_note": "In the title and the main duties.", "text": "SQL",
@@ -245,17 +246,18 @@ The vacancy text is the only source about the vacancy.
 - IDs: essentials `E1..`, desirables `D1..`, red flags `RF1..`.
 - `category`: `skill | tool | experience | education | other` for what the person must know or have done; `location | work_mode | salary | right_to_work` for logistics. Logistics requirements are **not scored** as skills: gates and conflicts cover them, so nothing is counted twice.
 - `importance`: `core` (the role is built on it: in the title or the main duties, said with "strong" or "expert", or repeated), `minor` (named in passing, one tool among many, a general trait), `standard` (the rest); `importance_note` says why, from the advert.
+- `role`: the role the advert is for, in plain words and without the level (`data engineer`, `full-stack developer`), with a quote, usually the title. The Scorer compares it with `search.target_roles` (§7).
 - `level.real` and `stated`: `entry | junior | mid | senior | lead | unclear`. This ladder is shared vocabulary; where the person stands on it is in their profile.
 - `logistics.sponsorship`: `offered | not_offered | unclear`; salary as numbers with `period` `year | month | day | hour`.
 - `red_flags[].type`: `level_mismatch | sponsorship | location | salary | agency | vague | other`.
 - If the advert does not split essential and desirable, the Analyst decides and says so in `summary`.
 
-**Checks by code** (`check-analysis`): schema; IDs unique and sequential; every quote (requirements, level, logistics, red flags) is found verbatim in `vacancy.md` (whitespace, case, curly quotes and dashes normalised); every `req_ids` entry exists; at least one essential; at least one requirement that is scored; salary min not above max.
+**Checks by code** (`check-analysis`): schema; IDs unique and sequential; every quote (requirements, role, level, logistics, red flags) is found verbatim in `vacancy.md` (whitespace, case, curly quotes and dashes normalised); every `req_ids` entry exists; at least one essential; at least one requirement that is scored; salary min not above max.
 
 ## 7. Match Scorer
 
 **Input**: `analysis.json`, the manifest (`search`, `scoring`, `experience`, not `person`) and the knowledge/bullets files it lists.
-**Output**: `work/<id>/match.json`, schema `pipeline/schemas/match.schema.json` (version 2).
+**Output**: `work/<id>/match.json`, schema `pipeline/schemas/match.schema.json` (version 3).
 
 ```json
 {
@@ -278,10 +280,10 @@ The vacancy text is the only source about the vacancy.
 
 - `status`: `met | partial | missing | unknown`. `met` and `partial` need ≥1 evidence ID (fact or bullet). `missing` may cite Do-not-say IDs.
 - `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`.
-- `conflicts`: only real differences with `search`, at most one per field. `field`: `location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). Level is not the Scorer's: code compares it with `search.levels` (§9).
+- `conflicts`: only real differences with `search`, at most one per field. `field`: `role | location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
 - The Scorer does **not** give a number or a verdict, and does not change the Analyst's importance.
 
-**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`.
+**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`; a `role` conflict only when the profile has `target_roles` and the advert's role is not one of them.
 
 ## 8. Stage 0: gates (code)
 
@@ -314,16 +316,16 @@ Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, pl
 **Verdict**:
 
 1. Any hard conflict → `skip`.
-2. A core essential `missing` → at most `stretch`.
+2. A core essential `missing`, or a soft `role` conflict (a neighbouring role) → at most `stretch`.
 3. `score ≥ apply_min` → `apply`; `≥ stretch_min` → `stretch`; else `skip`.
 
 **Uncertain** (never with a hard conflict) when any of these holds:
 
 - `score` is less than `uncertainty_margin` away from `apply_min` or `stretch_min`;
 - requirements with status `unknown` carry over 20% of the total weight;
-- rule 2 capped an `apply` at `stretch`.
+- rule 2 capped an `apply` at `stretch` (the reason says which: a core essential or the role).
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear).
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard).
 
 `report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), conflicts with their source, red flags, strengths, gaps.
 
@@ -429,7 +431,8 @@ The repository owner has to tick "Template repository" in Settings for the butto
 
 **Golden set** (`examples/golden/`, run by hand with `pipeline.py eval`, costs tokens):
 
-- 4 invented adverts for Alex: a clear `apply` (Kestrel), a `stretch` (Brightwater), a "junior" title that is really mid with a London office five days a week, which must stop at the location gate (Orrery), and a borderline one that must come out uncertain and reach the judge (Fernhollow).
+- 5 invented adverts for Alex: a clear `apply` (Kestrel), a `stretch` (Brightwater), a "junior" title that is really mid with a London office five days a week, which must stop at the location gate (Orrery), a borderline one that must come out uncertain and reach the judge (Fernhollow), and a junior front-end role that fits on level, place and right to work but is another line of work, so the role check must make it `skip` (Larkspur).
+- `role_conflict`: the allowed role conflict (`none`, `soft`, `hard`), so a role outside `target_roles` is caught and one inside is not.
 - For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
 - Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
 
@@ -453,6 +456,10 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
 11. **Demo**: an invented CV and invented interview logs for Alex (`examples/alex/source/`, an
    `interview.md` per entry), so `/profile` can be tried without real data and the golden interview
    has a reference.
+12. **Roles are checked against `target_roles`**: the Analyst names the advert's role, the Scorer says
+   whether it is one of the person's target roles, a neighbour (soft: at most `stretch`) or another
+   line of work (hard: `skip`); code checks the conflict against the profile and caps the verdict.
+   Found in the rehearsal: a data engineering vacancy scored `apply` for a full-stack candidate.
 
 ## 16. Profile interview
 

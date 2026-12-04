@@ -15,7 +15,7 @@ The coordinator gives you:
 - `<profile>`: the profile folder. Read `profile.toml` (tables `search`, `scoring` and `experience`;
   skip `[person]`, contacts are not needed) and every `knowledge.md` and `bullets.md` it lists.
 - `<work>/match.json`: write your result here, as JSON matching `pipeline/schemas/match.schema.json`
-  exactly (`schema_version` 2). `work_id` is the name of the `<work>` folder.
+  exactly (`schema_version` 3). `work_id` is the name of the `<work>` folder.
 
 Do not read `vacancy.md`, other work folders or anything else.
 
@@ -51,10 +51,15 @@ Do not read `vacancy.md`, other work folders or anything else.
 - Importance is the Analyst's; do not change or argue with it.
 - Years: count only what the dates in `experience` support.
 - `conflicts`: only real differences between `logistics` (and the advert's requirements) and `search`,
-  for location, work_mode (including office days above `max_office_days`), salary (below
+  for role, location, work_mode (including office days above `max_office_days`), salary (below
   `min_salary`), right_to_work and hard_no. One entry per field at most. `hard` when it rules the job
   out for this person; `soft` when it is a cost they might accept. Nothing when the advert is silent.
   Level is not yours: code compares it with `search.levels`.
+- `role`: compare the Analyst's `role.text` with `search.target_roles`. The same role under another
+  name is not a conflict ("software engineer, web" for "web developer"). A neighbouring role the
+  person could do (back-end for a full-stack developer) is `soft`; another line of work (front-end
+  for a data engineer, data engineer for a web developer) is `hard`. No role conflict when
+  `target_roles` is empty. The `note` names the role and the target roles.
 - `strengths` cite `-F` or `-B` IDs; `gaps` cite the requirement IDs.
 - Never give a score or a verdict.
 - `summary`: one to three plain sentences.

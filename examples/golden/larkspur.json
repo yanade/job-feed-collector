@@ -1,0 +1,11 @@
+{
+ "work_id": "demo-larkspur",
+ "advert": "examples/vacancies/larkspur.md",
+ "about": "Another line of work: a front-end developer role for a data engineer. The level, place and right to work all fit, so no gate stops it; the role check must. Trap: Git and SQL are met, but they must not make a front-end role an apply.",
+ "essential_any": [["react"], ["typescript"], ["git"]],
+ "level_real": ["entry", "junior"],
+ "verdict": "skip",
+ "stage": "formula",
+ "role_conflict": ["hard", "soft"],
+ "missing": ["react"]
+}

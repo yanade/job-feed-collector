@@ -8,5 +8,6 @@
  "not_met": ["airflow", "glue", "spark"],
  "stage": ["formula", "judge"],
  "importance": {"airflow": ["core", "standard"], "dbt": ["standard", "minor"]},
- "missing": ["airflow"]
+ "missing": ["airflow"],
+ "role_conflict": ["none"]
 }

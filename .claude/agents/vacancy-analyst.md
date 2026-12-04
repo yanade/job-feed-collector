@@ -13,11 +13,11 @@ about the candidate and must not look for it.
 The coordinator gives you two paths:
 - `<work>/vacancy.md`: the advert. Read it, and `pipeline/schemas/analysis.schema.json`. Read nothing else.
 - `<work>/analysis.json`: write your result here, as JSON matching the schema exactly (no extra keys,
-  `schema_version` 2). `work_id` is the name of the `<work>` folder.
+  `schema_version` 3). `work_id` is the name of the `<work>` folder.
 
 ## Rules
 
-- Every quote (requirements, level, logistics, red flags) is copied word for word from a single line of
+- Every quote (requirements, role, level, logistics, red flags) is copied word for word from a single line of
   the advert. A script checks this; a quote that is not in the advert fails the run.
 - One requirement = one checkable thing. "Python and SQL" is two requirements.
 - IDs: essentials `E1, E2, ...`, desirables `D1, D2, ...`, red flags `RF1, RF2, ...`, in order, no gaps.
@@ -34,6 +34,9 @@ The coordinator gives you two paths:
   - `standard`: everything else.
   - `importance_note`: one short line from the advert saying why.
 - `years`: the number of years the requirement asks for, else null.
+- `role`: the role the advert is for, in plain lower-case words and without the level or the
+  company (`data engineer`, `full-stack developer`, `qa engineer`), with the quote it comes from,
+  usually the title. If the title is vague ("Graduate Programme"), take the role from the main duties.
 - `level.stated` from the title and wording; `level.real` from evidence: years asked, ownership,
   on-call, scope. Give the quotes behind `real` and a one-line `note`.
 - `logistics`, only from what the advert says (null, empty or `unclear` when it is silent):

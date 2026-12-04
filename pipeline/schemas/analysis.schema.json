@@ -9,6 +9,7 @@
     "schema_version",
     "work_id",
     "requirements",
+    "role",
     "level",
     "logistics",
     "red_flags",
@@ -17,7 +18,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 2
+      "const": 3
     },
     "work_id": {
       "type": "string",
@@ -97,6 +98,29 @@
             "minimum": 0,
             "maximum": 30
           }
+        }
+      }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "quote"
+      ],
+      "description": "The role the advert is for, without the level: what target_roles in the profile is compared with.",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The role in plain words, without level or seniority, e.g. 'data engineer', 'full-stack developer'."
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Word for word from the advert: usually the title."
         }
       }
     },

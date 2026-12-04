@@ -652,6 +652,11 @@ def workflow_checks():
     for var, name in (("COLLECTOR_SETTINGS", "collector_settings.yaml"), ("SEARCH_SOURCES", "search_sources.md"),
                       ("EMPLOYERS_CSV", "employers.csv"), ("CHECK_LINKS", "check_links.txt"), ("EXCLUDE", "exclude.txt")):
         assert "${{ vars.%s }}" % var in wf and f"write {name} \"${var}\"" in wf, var
+    # every test suite also runs on each push and pull request, with no keys
+    ci = (HERE.parent / ".github" / "workflows" / "tests.yml").read_text()
+    assert "push:" in ci and "pull_request:" in ci and "secrets." not in ci, ci
+    for test in sorted(x.name for x in HERE.glob("test_*.py")):
+        assert f"python3 scripts/{test}" in ci, f"{test} is not in tests.yml"
 
 
 def settings_checks():

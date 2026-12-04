@@ -34,7 +34,7 @@ feeds (Greenhouse, Lever, Ashby and others) need no key.
 git clone https://github.com/<you>/<your-copy>.git
 ```
 
-The examples in the repository are invented (the demo candidate Alex and four adverts), so
+The examples in the repository are invented (the demo candidate Alex and five adverts), so
 everything runs before you add anything of your own.
 
 ## 3. Keys
@@ -254,5 +254,6 @@ GitHub Actions.
 | Right roles but "level in title" | `level_words` too wide | remove the level you do want to see |
 | Nothing near you first | `near_places` empty or misspelt | add your towns and `remote` |
 | A good vacancy stopped at the gate | profile `search`: `right_to_work`, `locations`, `levels` or `hard_no` | fix the profile, or `gate --override` for this one |
+| `apply` capped at `stretch`, or `skip`, with "role" in the reasons | the advert's role is not in your profile's `target_roles` | if it is a role you want, add it to `target_roles` |
 | A requirement you meet comes back `missing` | the profile has no fact for it | add it with `/profile entry`, with a source |
 | `check-profile` fails | a format or source error | the message names the file and line |
