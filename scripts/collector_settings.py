@@ -1,4 +1,4 @@
-"""Collector settings: settings/collector_settings.yaml, or the example next to it.
+"""Collector settings: settings/collector_settings.yaml over the example next to it.
 
   use(checkout)        load the settings of a checkout and make them current; returns them
   current()            the current settings (those of this repository until use() is called)
@@ -10,7 +10,9 @@
 The file is flat YAML: one "key: value" per line, "#" comments, lists comma-separated on one
 line. The example file defines every key and its type; the real file may set any of them, and a key
 it leaves out comes from the example. An unknown key in the real file is an error, so a typo is
-not ignored.
+not ignored. The example holds no roles, places or levels: those are the person's, from their own
+file (locally) or the repository variable COLLECTOR_SETTINGS (GitHub Actions). missing(s) lists
+what must still be set before a collection.
 """
 
 import re
@@ -21,7 +23,7 @@ REPO = Path(__file__).resolve().parent.parent
 NAME = "collector_settings.yaml"
 
 LISTS = {"places", "near_places", "level_words", "junior_words", "role_subject_words", "role_words",
-         "role_exclude_phrases", "data_work_words", "agencies", "agency_words", "course_providers"}
+         "role_exclude_phrases", "work_words", "agencies", "agency_words", "course_providers"}
 
 
 def example_name(name):
@@ -97,12 +99,21 @@ def load(checkout):
     s.level_re = word_regex(s.level_words)
     s.junior_re = word_regex(s.junior_words)
     s.role_re = (r"^(?!.*" + word_regex(s.role_exclude_phrases) + r").*"
-                 + word_regex(s.role_subject_words) + r".*" + word_regex(s.role_words))
-    s.data_work_re = word_regex(s.data_work_words)
+                 + (word_regex(s.role_subject_words) + r".*" if s.role_subject_words else "")
+                 + word_regex(s.role_words))
+    s.work_re = word_regex(s.work_words or s.role_subject_words or s.role_words)
     s.agency_re = word_regex(s.agency_words)
     s.agencies = set(s.agencies)
     s.course_providers = set(s.course_providers)
     return s
+
+
+def missing(s):
+    """What a collection needs and the settings do not have yet: [] when ready."""
+    out = []
+    if not s.role_words:
+        out.append("role_words (the role words of the titles you want, e.g. developer, engineer)")
+    return out
 
 
 _current = None

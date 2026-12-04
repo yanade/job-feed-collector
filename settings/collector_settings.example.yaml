@@ -1,7 +1,8 @@
-# Collector settings: example values.
+# Collector settings: the defaults, with no roles, places or levels of anyone's.
 #
-# Copy this file to settings/collector_settings.yaml (ignored by git) and change the values there.
-# Without that file the collector reads this one; a key left out of it is taken from this one.
+# Your own values go into settings/collector_settings.yaml (ignored by git) for local runs, or into
+# the repository variable COLLECTOR_SETTINGS for GitHub Actions (see the README). A key left out of
+# your file is taken from this one. The collector stops until role_words is set.
 #
 # Format: flat YAML, one "key: value" per line; lists are comma-separated on one line.
 # In word lists, matching is by whole word and ignores case; "*" stands for any letters
@@ -14,22 +15,27 @@ posting_age_days: 14
 # Rows with Set "weekly" in search_sources.md, and inactive employers, run on this day.
 weekly_day: Monday
 # Rows with Where "places" in search_sources.md send one request per place, within the radius.
-places: Bristol, Birmingham
+# Example: places: Leeds, York
+places:
 place_radius_miles: 15
-# Read first in the output: locations or snippets naming one of these.
-near_places: bristol, birmingham, remote
+# Read first in the output: locations or snippets naming one of these. Example: leeds, york, remote
+near_places:
 
 # ---- Titles
-# Removed when the title has one of these words.
-level_words: senior, lead, principal, staff, head of
-# Read first when the title has one of these words.
-junior_words: junior, jr, graduate, associate, entry level, entry-level, apprentice, trainee, early career, early careers
-# A data role: the title has a subject word followed (later) by a role word, and no excluded phrase.
-role_subject_words: data, analytic, analytics, bi, business intelligence, etl, elt, dbt, database
-role_words: engineer, engineering, developer, consultant
-role_exclude_phrases: data centre, data center
-# Data work, for adding employers automatically (level words are checked separately).
-data_work_words: data, analytic, analytics, bi, business intelligence, etl, elt
+# Removed when the title has one of these words: the levels above yours. Example: senior, lead, head of
+level_words:
+# Read first when the title has one of these words: your level. Example: junior, graduate, associate
+junior_words:
+# Your role: the title has a subject word followed (later) by a role word, and no excluded phrase.
+# Without subject words a role word alone is enough. role_words is required.
+# Example: role_subject_words: full stack, full-stack, frontend, front end, backend, back end, software
+#          role_words: developer, engineer
+role_subject_words:
+role_words:
+role_exclude_phrases:
+# Your kind of work, for adding employers automatically and keeping them active (level words are
+# checked separately). Empty: role_subject_words, or role_words when that is empty too.
+work_words:
 
 # ---- Companies
 # Recruitment agencies: their links rank last, and their employers are never added to the list.

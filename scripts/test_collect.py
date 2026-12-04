@@ -106,12 +106,24 @@ https://careers.initrode.example/vacancy/221/Junior-Analytics-Engineer   # by li
 """
 
 
+# The person's settings for these tests (invented): the example holds no roles or places.
+OWN_SETTINGS = """places: Bristol, Birmingham
+near_places: bristol, birmingham, remote
+level_words: senior, lead, principal, staff, head of
+junior_words: junior, jr, graduate, associate, entry level, entry-level, apprentice, trainee, early career, early careers
+role_subject_words: data, analytic, analytics, bi, business intelligence, etl, elt, dbt, database
+role_words: engineer, engineering, developer, consultant
+role_exclude_phrases: data centre, data center
+work_words: data, analytic, analytics, bi, business intelligence, etl, elt
+"""
+
 def make_checkout(tmp, exclude=True):
-    """A checkout with the example settings and the repository's search_sources.md."""
+    """A checkout with the example settings, the example search sources and the test person's settings."""
     root = Path(tmp) / "checkout"
     (root / "settings").mkdir(parents=True)
-    for name in ("collector_settings.example.yaml", "search_sources.md"):
+    for name in ("collector_settings.example.yaml", "search_sources.example.md"):
         shutil.copy(REPO / "settings" / name, root / "settings")
+    (root / "settings" / "collector_settings.yaml").write_text(OWN_SETTINGS)
     if exclude:
         (root / "settings" / "exclude.txt").write_text(EXCLUDE)
     return root
@@ -176,8 +188,8 @@ def main():
     import collect as C
     import collector_settings as CS
     with tempfile.TemporaryDirectory() as tmp:
-        CS.use(make_checkout(tmp, exclude=False))   # the example settings, whatever is in settings/
-    # place tiers: the near places of the example (Bristol, Birmingham) and remote, the rest of the UK, abroad
+        CS.use(make_checkout(tmp, exclude=False))   # the test settings, whatever is in settings/
+    # place tiers: the near places of the test settings (Bristol, Birmingham) and remote, the rest of the UK, abroad
     tiers = {"Madrid (remote)": 2, "London (remote)": 0, "Remote, UK": 0, "Remote": 0, "New York": 2,
              "Bristol, England, United Kingdom (hybrid)": 0, "Belfast, Northern Ireland": 1, "Dublin, Ireland": 2,
              "USA": 2, "ZZ999ZZ": 1, "London": 1, "unknown": 1, "Tennessee - Nashville (remote)": 2}

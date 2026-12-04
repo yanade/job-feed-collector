@@ -11,6 +11,9 @@ settings/collector_settings.yaml
 settings/employers.csv
 settings/check_links.txt
 settings/exclude.txt
+settings/search_sources.md
+# the values of your GitHub repository variables, kept next to the code (see README)
+settings/actions/
 
 # your real profile and the per-vacancy work of the agent pipeline: never committed
 /profile/

@@ -21,18 +21,21 @@ Sources:
     jobs, regenerated hourly), when section A has a daily row for it. No key.
   - Lever links in settings/check_links.txt: checked one by one every run.
 
-Filters (shared with collect.py): a data role in the title, no level word in the
+Filters (shared with collect.py): your role in the title (role_* settings), no level word in the
 title, posting age (job boards only; not for ATS feeds), sites under "Not used",
 paid courses, vacancies listed in settings/exclude.txt, duplicates within the
 day and across sources. Every new Lever posting, and every Lever posting that
 left its board's list, is checked on its own (single-posting endpoint).
 
 Settings: settings/collector_settings.yaml (scripts/collector_settings.py);
-employers.csv and check_links.txt fall back to their .example files.
+search_sources.md, employers.csv and check_links.txt fall back to their .example
+files. The examples hold no roles, queries or employers: the person sets them in
+their own files, or in GitHub Actions through repository variables (README). The
+collection stops with a list of what is missing.
 
 Employers: added to employers.csv from the collector's own candidates (Reed's
 employer link) by the rule in employers.py; status active/inactive updated from
-the last non-senior data posting (employers_state).
+the last non-senior posting of your work (employers_state).
 
 State: seen, one entry per vacancy key (source:id) with first_seen, last_seen
 and status. last_seen equal to today and status "in feed" or "listed" means the
@@ -135,16 +138,39 @@ def is_weekly_day(today):
     return today.strftime("%A").lower() == CS.current().weekly_day.strip().lower()
 
 
+QUERY_SOURCES = {"reed", "adzuna"}   # sources that need a query in their row
+
+
+def sources_text(checkout):
+    """settings/search_sources.md, or its example; "" when neither exists."""
+    path = CS.settings_file(checkout, "search_sources.md")
+    return path.read_text() if path else ""
+
+
+def api_rows(checkout):
+    """Every row of section A, whatever its Set."""
+    return [{"id": r["ID"], "source": r["Source"].lower(), "set": r.get("Set", "").lower(),
+             "query": r.get("Query", "").strip("` "), "where": r.get("Where", "UK").strip()}
+            for r in table_rows(sources_text(checkout), "A. API sources")]
+
+
 def api_queries(checkout, today):
     """Section A rows of search_sources.md that run today."""
-    text = (Path(checkout) / "settings" / "search_sources.md").read_text()
     weekly = is_weekly_day(today)
-    out = []
-    for r in table_rows(text, "A. API sources"):
-        s = r.get("Set", "").lower()
-        if s == "daily" or (s == "weekly" and weekly):
-            out.append({"id": r["ID"], "source": r["Source"].lower(),
-                        "query": r.get("Query", "").strip("` "), "where": r.get("Where", "UK").strip()})
+    return [{k: r[k] for k in ("id", "source", "query", "where")} for r in api_rows(checkout)
+            if r["set"] == "daily" or (r["set"] == "weekly" and weekly)]
+
+
+def setup_problems(checkout, cfg, employers):
+    """What the person must still set before a collection; [] when ready."""
+    out = list(CS.missing(cfg))
+    rows = [r for r in api_rows(checkout) if r["set"] in ("daily", "weekly")]
+    for r in rows:
+        if r["source"] in QUERY_SOURCES and r["query"] in ("", "-"):
+            out.append(f"search_sources.md row {r['id']} ({r['source']}) runs but has no query")
+    if not rows and not employers and not check_links(checkout):
+        out.append("nothing to search: no row of search_sources.md runs (Set daily or weekly), "
+                   "and there are no employers or check links")
     return out
 
 
@@ -491,7 +517,7 @@ def removal_reason(v, today, max_age, banned, exclude=None):
     if v.get("unpublished"):
         return "not published (Workable)"
     if not re.search(CS.current().role_re, title, re.I):
-        return "not a data role"
+        return "not your role"
     if C.level_in(title):
         return "level in title"
     if C.low(v.get("experience")) in WORKABLE_REMOVED:
@@ -555,6 +581,12 @@ def collect(checkout, today, data_dir, env, fetch=http_get, now=None):
     now = now or datetime.now(ZoneInfo("Europe/London"))
     day = today.isoformat()
     cfg = CS.use(checkout)
+    problems = setup_problems(checkout, cfg, E.load(checkout))
+    if problems:
+        raise SystemExit("the search is not set up yet:\n  - " + "\n  - ".join(problems)
+                         + "\nSet these in settings/collector_settings.yaml and settings/search_sources.md "
+                         "(local runs), or in the repository variables COLLECTOR_SETTINGS and SEARCH_SOURCES "
+                         "(GitHub Actions); see the README.")
     max_age = cfg.posting_age_days
     banned = C.not_used_domains(checkout)
     exclude = C.load_exclude(checkout)
@@ -604,7 +636,7 @@ def collect(checkout, today, data_dir, env, fetch=http_get, now=None):
         if source in E.FEED_ATS:
             polled_ok.add(f"{'lever' if source.startswith('lever') else source}:{spec['slug']}")
             ekey = f"{spec['ats']}:{spec['slug']}"
-            if any(E.is_data_work(v["title"]) for v in got):
+            if any(E.is_role_work(v["title"]) for v in got):
                 state.setdefault(ekey, {})["last_data_posting"] = day
             state.setdefault(ekey, {})["last_polled"] = day
             if E.update_status(spec, state[ekey].get("last_data_posting", ""), today):
@@ -735,7 +767,7 @@ def collect(checkout, today, data_dir, env, fetch=http_get, now=None):
             if k in seen:
                 seen[k]["details"] = kept_details
         if ext and "reed.co.uk" not in C.domain(ext):
-            if not E.is_agency(v["company"]) and E.is_data_work(v["title"]):
+            if not E.is_agency(v["company"]) and E.is_role_work(v["title"]):
                 row = E.add(rows, v["company"], v["title"], [ext], today)
                 if row:
                     added.append(row)

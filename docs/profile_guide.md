@@ -87,7 +87,8 @@ Things to know:
 - **`relocate = true` turns the location gate off completely**, abroad included.
 - **`hard_no` matches anywhere in the advert**, so "security clearance" also stops an advert that
   says "no security clearance needed". Use phrases that only appear in jobs you really do not want.
-- **The collector's search is set separately** (`settings/`). Make sure it looks for the roles in
+- **The collector's search is set separately**: repository variables for GitHub Actions, or your own
+  files in `settings/` (README, Your search). Make sure its role words and queries match
   `target_roles`, or the pipeline will score jobs you do not want.
 
 ### 3. The interview, one entry at a time

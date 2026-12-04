@@ -237,8 +237,9 @@ def similarity(a, b):
 
 
 def not_used_domains(checkout):
-    """Domains in the "Not used" table of search_sources.md (column Domain)."""
-    text = (Path(checkout) / "settings" / "search_sources.md").read_text()
+    """Domains in the "Not used" table of search_sources.md, or of its example (column Domain)."""
+    path = CS.settings_file(checkout, "search_sources.md")
+    text = path.read_text() if path else ""
     m = re.search(r"^## Not used\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     found = set()
     if m:

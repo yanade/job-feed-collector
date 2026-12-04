@@ -1,6 +1,6 @@
 # Job Feed Collector
 
-Collects junior data engineering vacancies in the UK from job-board APIs and employers' applicant tracking systems (ATS), cleans and filters them, removes duplicates and remembers what has already been seen between runs.
+Collects UK vacancies for the roles you choose from job-board APIs and employers' applicant tracking systems (ATS), cleans and filters them, removes duplicates and remembers what has already been seen between runs. The repository holds no roles, queries or employers of anyone's: you set them in repository variables or in your own ignored settings files (see [Your search](#your-search)).
 
 This is the public, cleaned version of a private project from my own job search. Why I built it, what went wrong in the first version and how I worked with AI: [BACKGROUND.md](BACKGROUND.md).
 
@@ -17,7 +17,7 @@ Employer list   ─┘        │              (clean, filter,
 ```
 
 1. **Collect.** `scripts/collect_api.py` requests vacancies from each source and from the job feeds of the employers in the employer list (see [Configuration](#configuration)).
-2. **Clean and filter.** `scripts/collect.py` drops senior titles, non-data roles, vacancies outside the configured places, adverts older than the configured age, training courses posing as jobs, and duplicates of the same vacancy posted on several sites.
+2. **Clean and filter.** `scripts/collect.py` drops titles above your level, roles that are not yours, vacancies outside the configured places, adverts older than the configured age, training courses posing as jobs, and duplicates of the same vacancy posted on several sites.
 3. **Remember.** `scripts/state_store.py` keeps the vacancies seen in earlier runs and the last check of each employer feed, so a vacancy that is still in the feed is carried over rather than shown as new.
 4. **Output.** Each run writes a dated list of candidates and a summary to `data/`. On GitHub this folder is uploaded as the run's artifact.
 
@@ -27,14 +27,14 @@ Employer list   ─┘        │              (clean, filter,
 |---|---|---|
 | Reed | Official API | Yes: `REED_API_KEY` |
 | Adzuna | Official API | Yes: `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
-| [dataengineeringjobs.co.uk](https://dataengineeringjobs.co.uk) | Public JSON feed of the latest active vacancies, polled at most once an hour | No |
+| [dataengineeringjobs.co.uk](https://dataengineeringjobs.co.uk) | Public JSON feed of the latest active data engineering vacancies, polled at most once an hour; off unless you switch it on | No |
 | Greenhouse, Lever (UK and EU), Ashby, Pinpoint, Workable, SmartRecruiters, Teamtailor | Public ATS job feeds of the employers in the employer list (see [Configuration](#configuration)) | No |
 
 If a key is missing, that source is skipped and the summary says so, so the collector also runs with no keys at all, on the free feeds only.
 
 Workable has no officially documented jobs API; the collector uses its public widget endpoint and warns in the summary when it returns nothing.
 
-The full list of queries is in `settings/search_sources.md`.
+Which sources run and with which queries is yours to set: see [Your search](#your-search).
 
 Vacancy data from dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
@@ -51,11 +51,12 @@ pip install -r requirements.txt
 ### On GitHub
 
 1. Click **Use this template** to make your own copy (private if you will add your profile, see [Privacy](#privacy)).
-2. Add repository secrets (Settings > Secrets and variables > Actions): `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`.
-3. Actions > Collect vacancies > Run workflow.
-4. Read the summary on the run page and download the results from the run's artifacts.
+2. Add repository secrets (Settings > Secrets and variables > Actions > Secrets): `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`.
+3. Add your search as repository variables (same page, tab Variables): at least `COLLECTOR_SETTINGS`, usually `SEARCH_SOURCES` too. See [Your search](#your-search).
+4. Actions > Collect vacancies > Run workflow.
+5. Read the summary on the run page and download the results from the run's artifacts.
 
-The workflow runs the tests first, then the collection. It never commits to the repository.
+The workflow runs the tests first, writes your variables to the ignored settings files, then collects. It never commits to the repository. Without `COLLECTOR_SETTINGS` it stops with an error that says what to set.
 
 ### Locally
 
@@ -76,16 +77,23 @@ Options:
 
 ## Configuration
 
-The repository ships example settings files. To use your own settings, copy an example and remove `.example` from the name. Your copy is ignored by git, and for any file you have not copied the collector reads the example.
+### Your search
 
-| Your file | Example in the repository | What it sets |
-|---|---|---|
-| `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Posting age, places and radius, level and role words, agencies, duplicate thresholds and limits. One `key: value` per line, lists separated by commas, `*` matches any letters |
-| `settings/employers.csv` | `settings/employers.example.csv` | Employers and their ATS feeds. Status `active`: checked on every run; `inactive`: once a week, on the weekly day; `manual`: never checked automatically |
-| `settings/check_links.txt` | `settings/check_links.example.txt` | Single vacancy links to check on every run |
-| `settings/exclude.txt` | none | Optional. One vacancy link or ID per line; these vacancies are skipped. `#` starts a comment |
+What to look for is yours and is never in the repository. Each personal settings file has an example next to it with the format and empty values; your version lives either in a **repository variable** (for GitHub Actions) or in the **file without `.example`** (for local runs, ignored by git). The workflow writes each variable to its file before the run.
 
-An unknown key or a word where a number is expected stops the run with an error.
+| Repository variable | Local file | Example in the repository | What it sets |
+|---|---|---|---|
+| `COLLECTOR_SETTINGS` (required) | `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Your role words (`role_words` is required), places and radius, the level words to drop and to read first, plus posting age, agencies, duplicate thresholds and limits. One `key: value` per line, lists separated by commas, `*` matches any letters. A key you leave out is taken from the example |
+| `SEARCH_SOURCES` | `settings/search_sources.md` | `settings/search_sources.example.md` | Which job boards run, daily or weekly, with which queries; sites never to use |
+| `EMPLOYERS_CSV` | `settings/employers.csv` | `settings/employers.example.csv` | Employers and their ATS feeds. Status `active`: checked on every run; `inactive`: once a week, on the weekly day; `manual`: never checked automatically |
+| `CHECK_LINKS` | `settings/check_links.txt` | `settings/check_links.example.txt` | Single vacancy links to check on every run |
+| `EXCLUDE` | `settings/exclude.txt` | none | One vacancy link or ID per line; these vacancies are skipped. `#` starts a comment |
+
+To start: copy the examples, fill in your roles, places and queries, and either keep the files (local) or paste each file's content into its variable (Settings > Secrets and variables > Actions > Variables). Variables are not secrets: put no keys in them.
+
+The collector checks the setup before it requests anything: with no `role_words`, a running Reed or Adzuna row without a query, or nothing to search at all, it stops and lists what is missing. An unknown key or a word where a number is expected also stops the run.
+
+Keep `settings/` in step with your profile's `search` table: the collector finds the vacancies, the profile decides which ones fit.
 
 ## Agent pipeline
 

@@ -19,6 +19,18 @@ import state_store as S  # noqa: E402
 
 DAY1, DAY2 = date(2026, 11, 26), date(2026, 11, 27)   # Thursday, Friday
 
+# The person's settings for these tests (invented): the example holds no roles or places.
+OWN_SETTINGS = """places: Bristol, Birmingham
+near_places: bristol, birmingham, remote
+level_words: senior, lead, principal, staff, head of
+junior_words: junior, jr, graduate, associate, entry level, entry-level, apprentice, trainee, early career, early careers
+role_subject_words: data, analytic, analytics, bi, business intelligence, etl, elt, dbt, database
+role_words: engineer, engineering, developer, consultant
+role_exclude_phrases: data centre, data center
+work_words: data, analytic, analytics, bi, business intelligence, etl, elt
+"""
+
+
 SOURCES = """# test sources
 
 ## A. API sources
@@ -106,7 +118,7 @@ REED_PAGE2 = [
              desc="Trainee programme: a course fee applies."),                                  # paid course
     reed_job(2004, "Data Engineer with Job Guarantee", "Some Academy", "Bristol"),        # job guarantee in title
     reed_job(2005, "Data Engineer", "Old Co", "Bristol", expires="20/11/2026"),           # expired
-    reed_job(2006, "Data Centre Engineer", "Omega Partners", "Cardiff"),                 # not a data role
+    reed_job(2006, "Data Centre Engineer", "Omega Partners", "Cardiff"),                 # not your role
     reed_job(2007, "Analytics Engineer", "Northern Co", "Birmingham",
              desc="Analytics engineer, dbt and Snowflake, hybrid in Birmingham."),      # kept
     reed_job(2008, "Data Engineer", "Failing Co", "Bristol"),                           # kept; its details fail
@@ -251,11 +263,13 @@ class FakeNet:
         raise AssertionError(f"unexpected request {url}")
 
 
-def example_checkout(tmp, name="example"):
-    """A checkout with only the example collector settings."""
+def example_checkout(tmp, name="example", own=True):
+    """A checkout with the example collector settings and, unless own=False, the test person's own."""
     root = Path(tmp) / name
     (root / "settings").mkdir(parents=True)
     shutil.copy(HERE.parent / "settings" / "collector_settings.example.yaml", root / "settings")
+    if own:
+        (root / "settings" / "collector_settings.yaml").write_text(OWN_SETTINGS)
     return root
 
 
@@ -306,12 +320,12 @@ def main():
         assert "Lever check: https://example.com/not-lever: not a Lever posting link, not checked" in text, text
         # new feeds
         # Mid-Senior level is kept and read last
-        assert ("ATS:Wonka workable: returned 5, kept 3 (removed: not a data role 1, "
-                "not published (Workable) 1)") in text, text
+        assert ("ATS:Wonka workable: returned 5, kept 3 (removed: not published (Workable) 1, "
+                "not your role 1)") in text, text
         # no posting age on an employer's ATS: the 2025 Fabrikam posting is kept
         assert "ATS:Fabrikam lever-eu: returned 5, kept 5" in text, text
         assert "ATS:Empty workable: returned 0, kept 0; warning: empty response (unofficial API)" in text, text
-        assert "ATS:Smarty smartrecruiters: returned 1, kept 0 (removed: not a data role 1)" in text, text
+        assert "ATS:Smarty smartrecruiters: returned 1, kept 0 (removed: not your role 1)" in text, text
         assert "ATS:Tailor teamtailor: returned 1, kept 1" in text, text
         assert "1 Lever closed on the single-posting check" in text, text
         assert (data / "summary_2026-11-26.txt").read_text().splitlines() == summary
@@ -433,7 +447,7 @@ def main():
         assert d2[e2["key"]].startswith("Role: Junior Data Engineer"), d2
         assert [c["n"] for c in day2] == list(range(1, len(day2) + 1)), "numbers start again each day"
         assert ("0 new today, " + str(len(expected)) + " carried (still in the feed)") in "\n".join(summary2), summary2
-        assert "ATS:Acme greenhouse: returned 2, kept 0 (removed: excluded 1, not a data role 1)" in "\n".join(summary2)
+        assert "ATS:Acme greenhouse: returned 2, kept 0 (removed: excluded 1, not your role 1)" in "\n".join(summary2)
         assert "ATS:Beta ashby: returned 1, kept 0 (removed: excluded 1)" in "\n".join(summary2), summary2
         # more than the posting age after first seen: no longer carried, though still in the feed
         (data / "late").mkdir()
@@ -560,7 +574,7 @@ def dej_checks():
         text = "\n".join(summary)
         print(text)
         # Senior or Head of in the title and a non-data title are removed; the level tag only lowers
-        assert ("A10 dataengineeringjobs: returned 7, kept 4 (removed: level in title 2, not a data role 1)"
+        assert ("A10 dataengineeringjobs: returned 7, kept 4 (removed: level in title 2, not your role 1)"
                 in text), text
         assert "warning" not in text, text           # first read: nothing to compare with
         assert net.calls.count(A.DEJ_FEED) == 1, net.calls
@@ -601,7 +615,7 @@ def dej_checks():
         summary = A.collect(root, date(2026, 11, 30), data, env, fetch=Net(full("2026-11-30")),
                             now=datetime(2026, 11, 30, 5, 31, tzinfo=ZoneInfo("Europe/London")))
         text = "\n".join(summary)
-        assert ("A10 dataengineeringjobs: returned 50, kept 1 (removed: not a data role 49); warning: the feed "
+        assert ("A10 dataengineeringjobs: returned 50, kept 1 (removed: not your role 49); warning: the feed "
                 "holds the latest 50 only, its oldest is 2026-11-30 09:00 UTC and the last read was 2026-11-26 "
                 "06:47 UTC: jobs posted between may be missed") in text, text
         # a full feed that reaches back past the last read, and a feed not full: no warning
@@ -633,14 +647,23 @@ def workflow_checks():
     for test in ("test_collect.py", "test_collect_api.py", "test_state_store.py"):
         assert f"python3 scripts/{test}" in wf, test
     assert wf.index("- name: Checks") < wf.index("- name: Collect\n"), "checks run before the collection"
+    # the search comes from repository variables, written after the checks and before the collection
+    assert wf.index("- name: Checks") < wf.index("- name: Your search settings") < wf.index("- name: Collect\n"), wf
+    for var, name in (("COLLECTOR_SETTINGS", "collector_settings.yaml"), ("SEARCH_SOURCES", "search_sources.md"),
+                      ("EMPLOYERS_CSV", "employers.csv"), ("CHECK_LINKS", "check_links.txt"), ("EXCLUDE", "exclude.txt")):
+        assert "${{ vars.%s }}" % var in wf and f"write {name} \"${var}\"" in wf, var
 
 
 def settings_checks():
     """collector_settings.yaml over the example; the .example fallbacks of the other settings files."""
     with tempfile.TemporaryDirectory() as tmp:
-        root = example_checkout(tmp)
+        root = example_checkout(tmp, own=False)
         s = CS.load(root)
         assert s.source.endswith("collector_settings.example.yaml") and s.posting_age_days == 14, s.source
+        # the example holds nobody's roles, places or levels, so a collection is not ready yet
+        assert not (s.role_words or s.role_subject_words or s.places or s.near_places or s.level_words
+                    or s.junior_words or s.work_words), s
+        assert any("role_words" in m for m in CS.missing(s)), CS.missing(s)
         # an own file changes only the keys it sets
         (root / "settings" / "collector_settings.yaml").write_text(
             "# own settings\nposting_age_days: 7   # one week\ncourse_providers: riverside academy, acme training\n")
@@ -683,7 +706,7 @@ def settings_checks():
         # employers: the example until there is a list; changes go to employers.csv, never to the example
         shutil.copy(repo / "employers.example.csv", root / "settings")
         rows = E.load(root)
-        assert rows and all(r["status"] == "active" and r["ats"] in E.FEED_ATS for r in rows), rows
+        assert rows == [], rows   # the example names no employers: the list is the person's
         assert "added_from" not in (repo / "employers.example.csv").read_text()
         E.add(rows, "Acme", "Junior Data Engineer", ["https://jobs.lever.co/acme/x"], date(2026, 11, 26))
         E.save(root, rows)
@@ -695,6 +718,32 @@ def settings_checks():
         assert A.check_links(root) == []
         (root / "settings" / "check_links.txt").write_text("https://jobs.lever.co/acme/1  # watch\n#x\n")
         assert A.check_links(root) == ["https://jobs.lever.co/acme/1"]
+
+    # setup: the repository's examples alone are not a search; the collection stops and says why
+    with tempfile.TemporaryDirectory() as tmp:
+        root = example_checkout(tmp, own=False)
+        for name in ("search_sources.example.md", "employers.example.csv", "check_links.example.txt"):
+            shutil.copy(HERE.parent / "settings" / name, root / "settings")
+        assert not A.api_queries(root, DAY1), "the example runs a query"
+        problems = A.setup_problems(root, CS.use(root), E.load(root))
+        assert any("role_words" in m for m in problems) and any("nothing to search" in m for m in problems), problems
+        try:
+            A.collect(root, DAY1, Path(tmp) / "data", {}, fetch=lambda *a, **k: (_ for _ in ()).throw(AssertionError("fetched")))
+            raise AssertionError("collected with the bare examples")
+        except SystemExit as e:
+            assert "COLLECTOR_SETTINGS" in str(e) and "SEARCH_SOURCES" in str(e), e
+        # a running Reed row without a query is a setup problem
+        (root / "settings" / "collector_settings.yaml").write_text("role_words: developer\n")
+        (root / "settings" / "search_sources.md").write_text(
+            "## A. API sources\n\n| ID | Source | Set | Query | Where |\n|---|---|---|---|---|\n"
+            "| A1 | Reed | daily |  | UK |\n| A2 | Adzuna | daily | `junior developer` | UK |\n")
+        problems = A.setup_problems(root, CS.use(root), [])
+        assert problems == ["search_sources.md row A1 (reed) runs but has no query"], problems
+        # role words alone, with no subject words, decide the role; work words fall back to them
+        import re
+        s = CS.use(root)
+        assert re.search(s.role_re, "Junior Developer", re.I) and not re.search(s.role_re, "Office Manager", re.I)
+        assert E.is_role_work("Graduate Developer") and not E.is_role_work("Office Manager")
 
 
 def employers_checks():
@@ -783,7 +832,7 @@ def employers_checks():
         assert E.add_by_link(rows, "Northwind Recruitment", "https://www.northwindrecruitment.co.uk/jobs",
                              date(2026, 11, 27)) == (None, "agency or course provider")
         assert E.add_by_link(rows, "Acme", "https://jobs.lever.co/acme", date(2026, 11, 27),
-                             title="Office Manager") == (None, "not data work")
+                             title="Office Manager") == (None, "not your work")
         assert E.same_name("Globex Ltd", "Globex") and not E.same_name("Globex", "Glob")
 
 

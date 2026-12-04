@@ -4,14 +4,14 @@ Columns: name, ats, slug, added (manual|auto), added_on, status (active|manual|i
   active    the collector reads the employer's ATS feed on every run
   manual    no public feed (Workday, iCIMS and other ATS without one): not polled;
             check the careers page by hand
-  inactive  no non-senior data posting for inactive_days (settings): kept, polled
-            only on the weekly day; a data posting makes it active again
+  inactive  no non-senior posting of your work (work_words) for inactive_days (settings): kept, polled
+            only on the weekly day; such a posting makes it active again
 
 Changes are always written to settings/employers.csv, never to the example.
 
 Usage (no network):
   python3 scripts/employers.py <checkout> --add-from out/candidates.jsonl [--today D]
-      candidates that passed collect.py's clean step; also lists the data vacancies
+      candidates that passed collect.py's clean step; also lists the vacancies of your work
       whose links show no ATS, to look up by hand
   python3 scripts/employers.py <checkout> --add "Company" <careers or posting link> [--title T] [--today D]
       one employer from its careers page; an ATS that is not recognised is kept as
@@ -98,8 +98,8 @@ def is_agency(company):
     return C.is_agency_name(company) or is_course_provider(company)
 
 
-def is_data_work(title):
-    return bool(re.search(CS.current().data_work_re, title or "", re.I)) and not C.level_in(title)
+def is_role_work(title):
+    return bool(re.search(CS.current().work_re, title or "", re.I)) and not C.level_in(title)
 
 
 def path_of(checkout):
@@ -146,11 +146,11 @@ def name_from_slug(slug):
 
 def add(rows, company, title, links, today):
     """Add the employer behind one vacancy if the rule allows it: not an agency or course provider,
-    data work in the title, a link on a known ATS. Returns the new row or None. Links are tried in
+    your work in the title (work_words), a link on a known ATS. Returns the new row or None. Links are tried in
     order; the first on a known ATS wins."""
     if is_agency(company):
         return None
-    if not is_data_work(title):
+    if not is_role_work(title):
         return None
     for link in links:
         found = detect_ats(link)
@@ -185,8 +185,8 @@ def add_by_link(rows, company, link, today, title=""):
         return None, "no company name"
     if is_agency(company):
         return None, "agency or course provider"
-    if title and not is_data_work(title):
-        return None, "not data work"
+    if title and not is_role_work(title):
+        return None, "not your work"
     found = detect_ats(link)
     if found and known(rows, *found):
         return None, "already in the list"
@@ -205,12 +205,12 @@ def add_by_link(rows, company, link, today, title=""):
 
 
 def without_ats(rows, candidates):
-    """Data vacancies of non-agency employers not in the list whose links show no ATS: look these up."""
+    """Vacancies of your work at non-agency employers not in the list whose links show no ATS: look these up."""
     out, names = [], []
     for c in candidates:
         company, title = c.get("company", ""), c.get("title", "")
         links = [c.get("link", "")] + (c.get("also") or [])
-        if (not C.known(company) or is_agency(company) or not is_data_work(title)
+        if (not C.known(company) or is_agency(company) or not is_role_work(title)
                 or any(detect_ats(l) for l in links) or known_company(rows, company) or any(same_name(company, n) for n in names)):
             continue
         names.append(company)
@@ -219,7 +219,7 @@ def without_ats(rows, candidates):
 
 
 def update_status(row, last_data_posting, today):
-    """active <-> inactive from the date of the employer's last non-senior data posting."""
+    """active <-> inactive from the date of the employer's last non-senior posting of your work."""
     if row["status"] not in ("active", "inactive"):
         return False
     base = max([d for d in (last_data_posting, row.get("added_on")) if d], default="")

@@ -2,6 +2,13 @@
 # Nothing is committed to the repository. The collector's state (data/seen.json and
 # data/employers_state.json) is kept between runs in the Actions cache; each run's output
 # (data/ and the employer list it used) is uploaded as an artifact of the run.
+# What to search for is not in the repository: it comes from repository variables (Settings >
+# Secrets and variables > Actions > Variables), written to the ignored settings files before the run:
+#   COLLECTOR_SETTINGS  -> settings/collector_settings.yaml   (required: roles, places, levels)
+#   SEARCH_SOURCES      -> settings/search_sources.md         (queries; without it only employers run)
+#   EMPLOYERS_CSV       -> settings/employers.csv             (optional)
+#   CHECK_LINKS         -> settings/check_links.txt           (optional)
+#   EXCLUDE             -> settings/exclude.txt               (optional)
 name: Collect vacancies
 
 on:
@@ -51,6 +58,26 @@ jobs:
           key: collector-state-${{ github.run_id }}
           restore-keys: |
             collector-state-
+
+      - name: Your search settings
+        env:
+          COLLECTOR_SETTINGS: ${{ vars.COLLECTOR_SETTINGS }}
+          SEARCH_SOURCES: ${{ vars.SEARCH_SOURCES }}
+          EMPLOYERS_CSV: ${{ vars.EMPLOYERS_CSV }}
+          CHECK_LINKS: ${{ vars.CHECK_LINKS }}
+          EXCLUDE: ${{ vars.EXCLUDE }}
+        shell: bash
+        run: |
+          if [ -z "$COLLECTOR_SETTINGS" ]; then
+            echo "::error::Set the repository variable COLLECTOR_SETTINGS (your roles, places and levels); see the README"
+            exit 1
+          fi
+          write() { if [ -n "$2" ]; then printf '%s\n' "$2" > "settings/$1"; echo "settings/$1 from a variable"; fi; }
+          write collector_settings.yaml "$COLLECTOR_SETTINGS"
+          write search_sources.md "$SEARCH_SOURCES"
+          write employers.csv "$EMPLOYERS_CSV"
+          write check_links.txt "$CHECK_LINKS"
+          write exclude.txt "$EXCLUDE"
 
       - name: Collect
         env:
