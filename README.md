@@ -6,6 +6,8 @@ This is the public, cleaned version of a private project from my own job search.
 
 On top of the collector sits an AI agent pipeline: a **Vacancy Analyst** turns an advert into requirements with IDs and importance, a **Match Scorer** checks them against a candidate profile, citing the profile line behind every claim, and a **Verdict Judge** looks at the borderline cases. Code, not the AI, checks their output, stops clear mismatches early and computes the score, the verdict and how certain it is. The repository is a template: anyone can fill in their own profile, levels and weights. It ships with an invented demo candidate, so it runs out of the box. Spec: [docs/spec_v1.md](docs/spec_v1.md).
 
+**New here?** [docs/getting_started.md](docs/getting_started.md) walks you from your own copy to a decision on your first real vacancy.
+
 ## How it works
 
 ```
