@@ -35,6 +35,7 @@ settings/exclude.txt, so the collector stops listing the vacancy.
 """
 
 import argparse
+import itertools
 import json
 import re
 import sys
@@ -363,11 +364,33 @@ def run_gate(work, work_id, profile_dir, override=False):
 # ---- stage 2: aggregation
 
 FEATURES = ("fit", "score", "core_missing", "essential_met_share", "desirable_met_share", "unknown_share",
-            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict")
+            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict", "steps_to_change")
 ROLE_CONFLICT = {None: 0, "soft": 1, "hard": 2}                    # the feature: none, a neighbour, another line
+# One step of a status: what a second Scorer run could plausibly say instead.
+STEPS_SHOWN = 2                                                    # steps tried for the report and the feature
+NEXT_STATUS = {"met": ("partial",), "partial": ("met", "missing"), "missing": ("partial",), "unknown": ("partial",)}
 
 
-def aggregate(a, m, manifest):
+def steps_to_change(a, m, manifest, verdict, limit):
+    """The fewest status steps (on different requirements, at most limit) that change the formula
+    verdict, as (count, [(req_id, from, to)], new verdict); None when the verdict holds."""
+    scored = {r["id"] for r in a["requirements"] if r["category"] not in LOGISTICS}
+    steps = [(x["req_id"], x["status"], s) for x in m["assessments"] if x["req_id"] in scored
+             for s in NEXT_STATUS[x["status"]]]
+    for k in range(1, limit + 1):
+        for combo in itertools.combinations(steps, k):
+            if len({s[0] for s in combo}) < k:
+                continue
+            new = {s[0]: s[2] for s in combo}
+            m2 = {"assessments": [{**x, "status": new.get(x["req_id"], x["status"])} for x in m["assessments"]],
+                  "conflicts": m["conflicts"]}
+            v = aggregate(a, m2, manifest, robust=False)["verdict"]
+            if v != verdict:
+                return k, list(combo), v
+    return None
+
+
+def aggregate(a, m, manifest, robust=True):
     """Score, formula verdict, certainty and features from the analysis, the match and the profile."""
     search, scoring = manifest["search"], manifest["scoring"]
     w = scoring["weights"]
@@ -429,6 +452,14 @@ def aggregate(a, m, manifest):
         if capped and role == "soft":
             uncertain.append(f"score {score} is apply, but the role {a['role']['text']!r} is not one of "
                              f"your target roles {search['target_roles']}")
+    change = None
+    if robust and not hard:
+        change = steps_to_change(a, m, manifest, verdict, STEPS_SHOWN)
+        if change and change[0] <= w["uncertainty_steps"]:
+            k, combo, other = change
+            what = ", ".join(f"{i} {s} -> {n}" for i, s, n in combo)
+            uncertain.append(f"the verdict becomes {other} if {what} ({k} step{'s' if k > 1 else ''}; "
+                             "another Scorer run can differ this much)")
 
     line = f"score {score} of 100: fit {round(fit)}"
     if soft:
@@ -441,12 +472,21 @@ def aggregate(a, m, manifest):
         reasons.append(f"role {a['role']['text']!r} is a neighbour of your target roles, not one of them "
                        "(verdict at most stretch)")
     reasons += [f"soft conflict: {c['field']}: {c['note']}" for c in soft]
+    if robust and not hard:
+        if change:
+            k, combo, other = change
+            what = ", ".join(f"{i} {s} -> {n}" for i, s, n in combo)
+            reasons.append(f"stability: the verdict becomes {other} with {k} status step{'s' if k > 1 else ''} "
+                           f"({what})")
+        else:
+            reasons.append(f"stability: the verdict holds for any {STEPS_SHOWN} status steps")
 
     features = {"fit": round(fit, 1), "score": score, "core_missing": len(core_missing),
                 "essential_met_share": share([r for r in scored if r["kind"] == "essential"]),
                 "desirable_met_share": share([r for r in scored if r["kind"] == "desirable"]),
                 "unknown_share": round(unknown_share, 3), "soft_conflicts": len(soft),
-                "hard_conflicts": len(hard), "level_gap": gap, "role_conflict": ROLE_CONFLICT[role]}
+                "hard_conflicts": len(hard), "level_gap": gap, "role_conflict": ROLE_CONFLICT[role],
+                "steps_to_change": change[0] if change else None}
     return {"verdict": verdict, "formula_verdict": verdict, "score": score, "certain": not uncertain,
             "uncertain_reasons": uncertain, "conflicts": conflicts,
             "hard_conflicts": [f"{c['field']}: {c['note']}" for c in hard], "core_missing": core_missing,
@@ -481,6 +521,31 @@ def check_match(work, work_id, profile_dir):
               **aggregate(a, m, profile["manifest"]), "judge": None}
     write_result(folder, a, m, result, profile["items"])
     return result
+
+
+def compare_matches(a, m1, m2, manifest):
+    """What differs between two Scorer runs on the same analysis, and what each difference costs."""
+    r1, r2 = aggregate(a, m1, manifest, robust=False), aggregate(a, m2, manifest, robust=False)
+    imp = {r["id"]: r["importance"] + (" logistics" if r["category"] in LOGISTICS else "") for r in a["requirements"]}
+    s1 = {x["req_id"]: x for x in m1["assessments"]}
+    lines = [f"run 1: {r1['verdict']} {r1['score']}; run 2: {r2['verdict']} {r2['score']}"]
+    same = 0
+    for x in m2["assessments"]:
+        i, old = x["req_id"], s1[x["req_id"]]
+        if old["status"] == x["status"]:
+            same += 1
+            continue
+        alone = {"assessments": [{**y, "status": x["status"]} if y["req_id"] == i else y for y in m1["assessments"]],
+                 "conflicts": m1["conflicts"]}
+        cost = aggregate(a, alone, manifest, robust=False)["score"] - r1["score"]
+        lines.append(f"{i} ({imp[i]}): {old['status']} -> {x['status']}, {cost:+d} points; "
+                     f"evidence {sorted(old['evidence'])} -> {sorted(x['evidence'])}")
+    lines.append(f"same status: {same} of {len(m2['assessments'])}")
+    c1 = {(c["field"], c["severity"]) for c in m1["conflicts"]}
+    c2 = {(c["field"], c["severity"]) for c in m2["conflicts"]}
+    if c1 != c2:
+        lines.append(f"conflicts: {sorted(c1)} -> {sorted(c2)}")
+    return lines
 
 
 # ---- stage 3: judge
@@ -801,6 +866,9 @@ def main(argv=None):
     d.add_argument("--note", default="")
     d.add_argument("--auto", action="store_true")
     sub.add_parser("eval")
+    c = sub.add_parser("compare")
+    c.add_argument("work_id")
+    c.add_argument("other", help="another match.json for the same analysis, e.g. a copy of an earlier run")
     args = ap.parse_args(argv)
     profile_dir = P.find_profile(args.repo, args.profile)
     report_path = Path(args.work) / getattr(args, "work_id", "") / "report.md"
@@ -864,6 +932,19 @@ def main(argv=None):
         elif args.cmd == "decide":
             for line in decide(args.work, args.repo, args.work_id, args.choice, args.note, args.auto):
                 print(line)
+        elif args.cmd == "compare":
+            folder = Path(args.work) / args.work_id
+            profile = load_checked_profile(profile_dir)
+            a = check_analysis(args.work, args.work_id)
+            runs = []
+            for path in (Path(args.other), folder / "match.json"):
+                m = load_json(path, "match.schema.json", args.work_id)
+                errors = match_errors(m, a, profile["items"], profile["manifest"]["search"]["target_roles"])
+                if errors:
+                    raise Failed([f"{path} {e}" for e in errors])
+                runs.append(m)
+            print(f"run 1: {args.other}; run 2: {folder / 'match.json'}")
+            print("\n".join(compare_matches(a, runs[0], runs[1], profile["manifest"])))
         elif args.cmd == "eval":
             lines = eval_golden(args.work, Path(args.repo) / "examples" / "golden")
             print("\n".join(lines) or "no golden files")

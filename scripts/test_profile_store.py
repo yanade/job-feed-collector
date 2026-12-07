@@ -87,6 +87,8 @@ def main():
         has(errors_after(tmp, M, "partial_factor = 0.5", "partial_factor = 2"), "partial_factor must be 0 to 1")
         has(errors_after(tmp, M, "minor = 1", "minor = 1\nmajor = 4"), "weights.major is unknown")
         has(errors_after(tmp, M, "soft_conflict_penalty = 10", "soft_conflict_penalty = -1"), "must not be negative")
+        has(errors_after(tmp, M, "uncertainty_steps = 1", "uncertainty_steps = 5"),
+            "uncertainty_steps must be 0, 1 or 2")
         # left out, they get their defaults
         folder = from_template(tmp)
         f = folder / M

@@ -192,7 +192,7 @@ vacancy (collector run or a text file)
 | Vacancy Analyst | agent (sonnet) | The role the advert is for; requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote and an importance (`core`, `standard`, `minor`); stated and real level; logistics; red flags |
 | Gate | code | Stops a vacancy only when it clearly cannot work: no right to work, a `hard_no` phrase, a level too far above yours, an office outside your places. You still see it and can send it on with `gate --override` |
 | Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; real conflicts with your preferences, including a role that is not one of your target roles. No number |
-| Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain. A neighbouring role is at most `stretch`, another line of work is `skip` |
+| Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain: near a threshold, or one status step away from another verdict. A neighbouring role is at most `stretch`, another line of work is `skip` |
 | Verdict Judge | agent (opus), only when uncertain | Reads the whole case, recommends a verdict with up to three reasons citing IDs |
 | You | | Decide. `skip` also adds the link to `settings/exclude.txt`. Every decision is logged with the numbers behind it, so the weights can be tuned to your choices later |
 
@@ -268,8 +268,10 @@ runs the agents and costs tokens.
 - **Full Reed descriptions of carried vacancies** come from the file of their first day. On GitHub that
   file is not cached, so carried Reed vacancies keep only the snippet. Locally this works fully.
 - **Some ATS feeds are undocumented** and may change without notice.
-- **Agents are not fully repeatable.** The same vacancy scored twice can give a low-weight requirement a
-  different status; the golden set, not a single run, is the check.
+- **Agents are not fully repeatable.** The same vacancy scored twice can give a requirement a different
+  status (about 4–5 points for a standard one). A verdict that one such step would change goes to the
+  judge, the report says how many steps the verdict holds for, and `pipeline.py compare <work_id>
+  <other match.json>` shows what differs between two runs.
 - **Calibration of the weights from your decisions** is designed (spec §11) but not built yet.
 
 ## Next steps

@@ -209,8 +209,8 @@ Pick a candidate number from `data/candidates_<date>.jsonl` (the field `n`), the
 
 Or an advert saved as text: `/vacancy --file advert.md --id my-first`.
 
-Claude runs the Vacancy Analyst, the gates, the Match Scorer and, only when the score is borderline,
-the Verdict Judge, then shows `work/<id>/report.md`:
+Claude runs the Vacancy Analyst, the gates, the Match Scorer and, only when the verdict is borderline
+(near a threshold, or one status step from another verdict), the Verdict Judge, then shows `work/<id>/report.md`:
 
 - **Verdict and score**: `apply` from 70, `stretch` from 45, else `skip` (your `[scoring]` thresholds),
   and whether the formula is certain.
@@ -256,4 +256,5 @@ GitHub Actions.
 | A good vacancy stopped at the gate | profile `search`: `right_to_work`, `locations`, `levels` or `hard_no` | fix the profile, or `gate --override` for this one |
 | `apply` capped at `stretch`, or `skip`, with "role" in the reasons | the advert's role is not in your profile's `target_roles` | if it is a role you want, add it to `target_roles` |
 | A requirement you meet comes back `missing` | the profile has no fact for it | add it with `/profile entry`, with a source |
+| The same vacancy gets a different status on a rerun | the Scorer is not fully repeatable | copy `match.json` aside first, then `pipeline.py compare <id> <copy>`; if a fact you have is missing, add it to the profile |
 | `check-profile` fails | a format or source error | the message names the file and line |

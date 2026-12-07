@@ -71,7 +71,7 @@ JUDGE = {"schema_version": 1, "work_id": WID, "verdict": "stretch", "confidence"
          "reasons": [{"text": "SQL is core and not shown; Python and Git are.", "refs": ["E1", "HF-F1"]}],
          "agrees_with_formula": True}
 WEIGHTS = {"core": 3, "standard": 2, "minor": 1, "desirable_factor": 0.5, "partial_factor": 0.5,
-           "soft_conflict_penalty": 10, "uncertainty_margin": 7}
+           "soft_conflict_penalty": 10, "uncertainty_margin": 7, "uncertainty_steps": 0}
 SCORING = {"apply_min": 70, "stretch_min": 45, "auto_skip_hard_conflicts": False, "weights": WEIGHTS}
 SEARCH = {"target_roles": ["data engineer", "analytics engineer"], "levels": ["entry", "junior"], "level_stretch": 1, "locations": ["Bristol", "Bath", "remote"],
           "relocate": False, "right_to_work": ["UK"], "needs_sponsorship": False,
@@ -389,7 +389,45 @@ def main():
                 [("salary", "soft")], level="mid")
         assert r["features"] == {"fit": 76.9, "score": 57, "core_missing": 0, "essential_met_share": 0.8,
                                  "desirable_met_share": 0.667, "unknown_share": 0.077, "soft_conflicts": 2,
-                                 "hard_conflicts": 0, "level_gap": 1, "role_conflict": 0}, r["features"]
+                                 "hard_conflicts": 0, "level_gap": 1, "role_conflict": 0,
+                                 "steps_to_change": 1}, r["features"]
+        # stability: how many status steps (one per requirement) change the verdict
+        steps1 = dict(SCORING, weights=dict(WEIGHTS, uncertainty_steps=1))
+        r = agg(ten, tens(8), scoring=steps1)       # 80: two steps down are 70, still apply
+        assert r["certain"] and r["features"]["steps_to_change"] is None, r
+        r = agg(ten, tens(7, partial=1), scoring=steps1)   # 75: one partial -> missing is 70, one more 65
+        assert r["features"]["steps_to_change"] == 2 and r["uncertain_reasons"] == \
+            ["score 75 is within 7 of apply_min 70"], r
+        assert "stability: the verdict becomes stretch with 2 status steps" in r["reasons"][-1], r
+        r = agg(["E core", "E minor"], ["met", "met"], scoring=steps1)
+        assert r["verdict"] == "apply" and not r["certain"], r       # few requirements: one step is a lot
+        assert r["uncertain_reasons"] == ["the verdict becomes stretch if E1 met -> partial (1 step; another "
+                                          "Scorer run can differ this much)"], r
+        r = agg(ten, tens(10), scoring=steps1)
+        assert r["features"]["steps_to_change"] is None and r["certain"], r
+        assert r["reasons"][-1] == "stability: the verdict holds for any 2 status steps", r
+        r = agg(ten, tens(7), [("location", "hard")], scoring=steps1)
+        assert r["certain"] and r["features"]["steps_to_change"] is None, "a hard conflict skips regardless"
+        # a missing core essential that becomes partial lifts the cap
+        r = agg(["E core"] + ["E core"] * 4, ["missing"] + ["met"] * 4, scoring=steps1)
+        assert r["verdict"] == "stretch" and "E1 missing -> partial" in " ".join(r["uncertain_reasons"]), r
+        assert agg(ten, tens(7), scoring=steps1)["features"]["steps_to_change"] == 1
+        # compare: two Scorer runs on the same analysis
+        ca = {"requirements": [{"id": f"E{i}", "kind": "essential", "importance": "standard", "category": "skill"}
+                               for i in range(1, 11)] + [{"id": "E11", "kind": "essential", "importance": "core",
+                                                          "category": "location"}],
+              "level": {"real": "junior"}, "role": {"text": "web developer", "quote": "x"}}
+        def scorer_run(statuses, conflicts=()):
+            return {"assessments": [{"req_id": f"E{i}", "status": s, "evidence": ["HF-F1"] if s in ("met", "partial") else [],
+                                     "note": "x"} for i, s in enumerate(statuses, 1)],
+                    "conflicts": [{"field": f, "severity": s, "note": "x"} for f, s in conflicts]}
+        lines = PL.compare_matches(ca, scorer_run(tens(7) + ["met"]), scorer_run(tens(6, partial=1) + ["unknown"], [("salary", "soft")]),
+                                   {"search": SEARCH, "scoring": SCORING})
+        assert lines == ["run 1: apply 70; run 2: stretch 55",
+                         "E7 (standard): met -> partial, -5 points; evidence ['HF-F1'] -> ['HF-F1']",
+                         "E11 (core logistics): met -> unknown, +0 points; evidence ['HF-F1'] -> []",
+                         "same status: 9 of 11",
+                         "conflicts: [] -> [('salary', 'soft')]"], lines
         # role: a neighbouring role is soft (points off, never a plain apply); another line of work is hard
         r = agg(ten, tens(10), [("role", "soft")])
         assert (r["verdict"], r["score"], r["certain"]) == ("stretch", 90, False), r
@@ -540,6 +578,10 @@ def main():
         assert code == 0 and "gate passed" in text, text
         code, text = run(base + ["check-match", WID])
         assert code == 0 and "match ok: apply 97/100, certain" in text, text
+        code, text = run(base + ["compare", WID, str(work / WID / "match.json")])
+        assert code == 0 and "run 1: apply 97; run 2: apply 97" in text and "same status: " in text, text
+        code, text = run(base + ["compare", WID, str(work / "nothing.json")])
+        assert code == 1, text
         code, text = run(base + ["check-judge", WID])
         assert code == 1 and "the formula is certain" in text, text
         code, text = run(base + ["check-analysis", "nothing"])

@@ -145,6 +145,7 @@ desirable_factor = 0.5
 partial_factor = 0.5
 soft_conflict_penalty = 10
 uncertainty_margin = 7
+uncertainty_steps = 1               # 0 off, 1 or 2
 
 [[experience]]
 id = "HF"                           # ID prefix: 2-4 capital letters, unique
@@ -323,9 +324,12 @@ Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, pl
 
 - `score` is less than `uncertainty_margin` away from `apply_min` or `stretch_min`;
 - requirements with status `unknown` carry over 20% of the total weight;
-- rule 2 capped an `apply` at `stretch` (the reason says which: a core essential or the role).
+- rule 2 capped an `apply` at `stretch` (the reason says which: a core essential or the role);
+- the verdict changes when at most `uncertainty_steps` scored requirements (default 1) each move one status step (`met` ↔ `partial` ↔ `missing`, `unknown` → `partial`). Two Scorer runs on the same vacancy can differ by about that much, so a verdict that one step would flip is not trusted.
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard).
+**Stability**: code also tries up to two such steps and adds a line to the reasons: "the verdict holds for any 2 status steps", or which steps change it. One step on a standard requirement is worth about 4–5 points in a typical advert, more in a short one.
+
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict).
 
 `report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), conflicts with their source, red flags, strengths, gaps.
 
@@ -425,9 +429,10 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - `check-analysis` also: a logistics quote not in the advert, a missing importance, only logistics requirements.
 - `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice.
 - gates one by one, including levels set by the profile (a senior candidate is not stopped by a lead role), the override flow.
-- aggregation: thresholds and the uncertainty margin, importance and desirable weights, the core cap, unknown share, logistics not scored, soft and forced-hard conflicts, level conflicts, weights from the profile, the features.
+- aggregation: thresholds, the uncertainty margin and the status-step check, importance and desirable weights, the core cap, unknown share, logistics not scored, soft and forced-hard conflicts, level conflicts, weights from the profile, the features.
 - `check-judge`: only when uncertain, refs exist, no `apply` with a hard conflict, `agrees_with_formula`.
 - `decide`: writes decisions with the features, and the exclude line once.
+- `compare`: two Scorer runs on the same analysis, the differing statuses and what each costs.
 
 **Golden set** (`examples/golden/`, run by hand with `pipeline.py eval`, costs tokens):
 
@@ -435,6 +440,8 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - `role_conflict`: the allowed role conflict (`none`, `soft`, `hard`), so a role outside `target_roles` is caught and one inside is not.
 - For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
 - Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
+
+**Scorer spread**: to see how far two runs differ, copy `match.json` aside, run the Scorer again and `pipeline.py compare <work_id> <copy>`. Each status that flips on the same evidence points at a card rule that reads two ways; fix the rule and add the case to the golden set.
 
 Seeded false facts in a CV are for the profile auditor: see the golden interview in §16.9.
 
@@ -460,6 +467,9 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
    whether it is one of the person's target roles, a neighbour (soft: at most `stretch`) or another
    line of work (hard: `skip`); code checks the conflict against the profile and caps the verdict.
    Found in the rehearsal: a data engineering vacancy scored `apply` for a full-stack candidate.
+13. **Agent spread is handled, not hidden**: the Scorer is not repeatable, so code checks whether one
+   status step would change the verdict and sends such cases to the judge; `compare` shows what
+   differs between two runs; each status that flips on the same evidence becomes a sharper card rule.
 
 ## 16. Profile interview
 

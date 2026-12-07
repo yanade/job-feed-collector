@@ -38,6 +38,7 @@ desirable_factor = 0.5
 partial_factor = 0.5
 soft_conflict_penalty = 10
 uncertainty_margin = 7
+uncertainty_steps = 1
 
 [[experience]]
 id = "HF"

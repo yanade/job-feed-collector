@@ -35,6 +35,10 @@ Do not read `vacancy.md`, other work folders or anything else.
   personal project or briefly, against a requirement for work or production use, or fewer years
   than asked. A **different** tool counts only when the advert itself allows alternatives ("or
   similar", "such as", "any", "e.g.", "a ... tool"); then it may even be `met`.
+- Where the skill was used matters only when the advert asks for it. A course or personal project
+  makes a requirement `partial` only when the advert's own words ask for work use: "commercial",
+  "professional", "in production", "in a team", "experience of", or a number of years. When the
+  advert just names the tool or skill ("Git / SVN", "TypeScript"), real use anywhere is `met`.
 - `missing`: the profile does not show the named thing, even if it shows a neighbour of it.
   PostgreSQL is not Snowflake, cron is not Airflow, Power BI is not Looker unless the advert accepts
   any BI tool. Say the neighbour in `note`, not in `evidence`. Also `missing` when a Do not say item

@@ -44,7 +44,7 @@ WORK_MODES = {"remote", "hybrid", "onsite"}
 # Optional settings and their defaults, filled in by load_profile (docs/spec_v1.md, section 5.2).
 SEARCH_DEFAULTS = {"max_office_days": 5, "relocate": False, "level_stretch": 1}
 WEIGHT_DEFAULTS = {"core": 3, "standard": 2, "minor": 1, "desirable_factor": 0.5, "partial_factor": 0.5,
-                   "soft_conflict_penalty": 10, "uncertainty_margin": 7}
+                   "soft_conflict_penalty": 10, "uncertainty_margin": 7, "uncertainty_steps": 1}
 
 
 def find_profile(repo, given=None):
@@ -226,7 +226,9 @@ def _manifest_errors(m):
         value = need(w, key, (int, float), "scoring.weights.")
         if value is None:
             continue
-        if key in ("core", "standard", "minor") and value <= 0:
+        if key == "uncertainty_steps" and value not in (0, 1, 2):
+            errors.append(f"{MANIFEST}: scoring.weights.uncertainty_steps must be 0, 1 or 2")
+        elif key in ("core", "standard", "minor") and value <= 0:
             errors.append(f"{MANIFEST}: scoring.weights.{key} must be above 0")
         elif key.endswith("_factor") and not 0 <= value <= 1:
             errors.append(f"{MANIFEST}: scoring.weights.{key} must be 0 to 1")

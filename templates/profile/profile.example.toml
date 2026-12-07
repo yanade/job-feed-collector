@@ -47,6 +47,7 @@ desirable_factor = 0.5                  # a desirable requirement counts this sh
 partial_factor = 0.5                    # partial counts this share of met
 soft_conflict_penalty = 10              # points off the score per soft conflict
 uncertainty_margin = 7                  # a score this close to a threshold goes to the judge
+uncertainty_steps = 1                   # the judge too when this many status steps change the verdict (0 off, up to 2)
 
 # One block per job, project, course or degree. Copy experience/_template/ for each.
 [[experience]]
