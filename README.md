@@ -66,7 +66,8 @@ dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons
    search at all, it stops before any request and lists what is missing.
 2. **Collects** from every source that runs today and from the feeds of your employers.
 3. **Cleans and filters**: titles above your level, roles that are not yours, places outside yours,
-   adverts older than the configured age, training courses posing as jobs, sites you never use,
+   adverts older than the configured age, a stated yearly salary wholly outside your optional range
+   (no salary, a day rate or an estimate is kept), training courses posing as jobs, sites you never use,
    vacancies you excluded, and duplicates of one vacancy on several sites.
 4. **Remembers** the vacancies seen before and the last check of each employer feed, so a vacancy still
    in its feed is carried over, not shown as new.
@@ -82,7 +83,7 @@ variable to its file before the run.
 
 | Repository variable | Local file | Example | What it sets |
 |---|---|---|---|
-| `COLLECTOR_SETTINGS` (required) | `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Role words (`role_words` required), places and radius, level words to drop and to read first, posting age, agencies, duplicate thresholds, limits. One `key: value` per line, lists separated by commas, `*` matches any letters; a key you leave out comes from the example |
+| `COLLECTOR_SETTINGS` (required) | `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Role words (`role_words` required), places and radius, level words to drop and to read first, posting age, an optional salary range (`salary_min`, `salary_max`; empty keeps every salary), agencies, duplicate thresholds, limits. One `key: value` per line, lists separated by commas, `*` matches any letters; a key you leave out comes from the example |
 | `SEARCH_SOURCES` | `settings/search_sources.md` | `settings/search_sources.example.md` | Which job boards run, daily or weekly, with which queries; sites never to use |
 | `EMPLOYERS_CSV` | `settings/employers.csv` | `settings/employers.example.csv` | Employers and their ATS feeds: `active` every run, `inactive` on the weekly day, `manual` never automatically |
 | `CHECK_LINKS` | `settings/check_links.txt` | `settings/check_links.example.txt` | Single vacancy links to check on every run |
@@ -240,7 +241,8 @@ python3 scripts/test_schema_check.py
 python3 scripts/test_pipeline.py
 ```
 
-Made-up data and a fake network: no keys and no AI. Agent output is written by hand in the tests. They
+Made-up data and a fake network: no keys and no AI. They include a same-day rerun: collecting twice on one
+day writes the same vacancies, descriptions and state, with no duplicates. Agent output is written by hand in the tests. They
 run on every push and pull request (`.github/workflows/tests.yml`) and before every collection. The golden set (`pipeline.py eval`) is separate, because it
 runs the agents and costs tokens.
 

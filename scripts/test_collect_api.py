@@ -487,6 +487,8 @@ def main():
         assert any("associate+data+engineer" in u for u, _ in net_mon.calls), "weekly row not run on Monday"
     employers_checks()
     settings_checks()
+    salary_checks()
+    same_day_rerun_checks()
     trigger_checks()
     dej_checks()
     workflow_checks()
@@ -749,6 +751,100 @@ def settings_checks():
         s = CS.use(root)
         assert re.search(s.role_re, "Junior Developer", re.I) and not re.search(s.role_re, "Office Manager", re.I)
         assert E.is_role_work("Graduate Developer") and not E.is_role_work("Office Manager")
+
+
+def salary_checks():
+    """salary_min and salary_max: optional; a stated yearly salary outside them removes the vacancy."""
+    sr = A.salary_range
+    assert sr("35000-40000") == (35000, 40000)                        # Reed and Adzuna search results
+    assert sr("£35,000 - £40,000 per annum") == (35000, 40000)        # Reed details
+    assert sr("£35,000 - £40,000 per year") == (35000, 40000)         # dataengineeringjobs
+    assert sr("£35K – £42K • Offers Equity") == (35000, 42000)        # Ashby
+    assert sr("£30-35k") == (30000, 35000)                            # one k for both ends
+    assert sr("£45,000 + 10% bonus") == (45000, 45000)                # a percentage is not an amount
+    assert sr("Up to £50,000") == (None, 50000) and sr("From £40,000") == (40000, None)
+    # nothing to compare: kept whatever the settings
+    for text in ("", None, "Competitive", "450-500", "£450 - £500 per day", "£25 per hour", "£3,000 a month",
+                 "£400/day", "30000-40000 (estimated by Adzuna)"):
+        assert sr(text) is None, text
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = example_checkout(tmp)
+        own = root / "settings" / "collector_settings.yaml"
+        # left empty (the example): off
+        s = CS.use(root)
+        assert s.salary_min is None and s.salary_max is None, s
+        assert A.salary_reason("10000-12000") == "" and A.salary_reason("200000-250000") == ""
+        # set: "30,000" reads as a number; only one of the two may be set
+        own.write_text(OWN_SETTINGS + "salary_min: 30,000\nsalary_max:\n")
+        s = CS.use(root)
+        assert (s.salary_min, s.salary_max) == (30000, None), s
+        assert A.salary_reason("200000-250000") == ""
+        own.write_text(OWN_SETTINGS + "salary_min: 30000\nsalary_max: 60000\n")
+        CS.use(root)
+        # removed only when all of the stated salary is outside: a range that reaches in is kept
+        assert A.salary_reason("20000-25000") == "salary below salary_min"
+        assert A.salary_reason("25000-32000") == ""
+        assert A.salary_reason("£65K – £80K") == "salary above salary_max"
+        assert A.salary_reason("£55,000 - £70,000 per annum") == ""
+        assert A.salary_reason("Up to £28,000") == "salary below salary_min"
+        assert A.salary_reason("Up to £90,000") == ""                  # its low end is not stated
+        assert A.salary_reason("£300 - £400 per day") == "" and A.salary_reason("") == ""
+        # the reason reaches the summary like any other removal
+        v = {"key": "reed:1", "title": "Junior Data Engineer", "company": "Acme", "link": "https://example.com/1",
+             "posted": "2026-11-25", "snippet": "", "salary": "20000-25000"}
+        assert A.removal_reason(v, DAY1, 14, []) == "salary below salary_min"
+        assert A.removal_reason(v | {"salary": ""}, DAY1, 14, []) == ""
+        # wrong values stop the run
+        for bad, said in (("salary_min: plenty\n", "salary_min"), ("salary_max: 30k\n", "salary_max"),
+                          ("salary_min: 60000\nsalary_max: 30000\n", "above salary_max")):
+            own.write_text(OWN_SETTINGS + bad)
+            try:
+                CS.load(root)
+                raise AssertionError(f"accepted {bad!r}")
+            except ValueError as e:
+                assert said in str(e), e
+
+
+def same_day_rerun_checks():
+    """Idempotence: running the collection again on the same day, with the same feeds, writes the same
+    vacancies, descriptions and seen state, with no duplicates. The only change is that employers the
+    first run added are polled by the second; a third run changes nothing at all."""
+    env = {"REED_API_KEY": "RK", "ADZUNA_APP_ID": "ID", "ADZUNA_APP_KEY": "KEY"}
+    now = datetime(2026, 11, 26, 6, 47, tzinfo=ZoneInfo("Europe/London"))
+    with tempfile.TemporaryDirectory() as tmp:
+        root, data = make_checkout(tmp), Path(tmp) / "data"
+        employers_csv = root / "settings" / "employers.csv"
+
+        def snapshot():
+            files = {p.name: p.read_text() for p in sorted(data.iterdir())}
+            files["employers.csv"] = employers_csv.read_text()
+            return files
+
+        A.collect(root, DAY1, data, env, fetch=FakeNet(), now=now)
+        first = snapshot()
+        cands = read(data / "candidates_2026-11-26.jsonl")
+        keys = [k for c in cands for k in c["keys"]]
+        assert cands and len(keys) == len(set(keys)), "a vacancy listed twice in one run"
+        added = [r for r in E.load(root) if r["added_on"] == "2026-11-26"]
+        assert added, "the fixture should add an employer on the first run"
+
+        A.collect(root, DAY1, data, env, fetch=FakeNet(), now=now)
+        second = snapshot()
+        assert sorted(first) == sorted(second), (sorted(first), sorted(second))
+        for name in ("candidates_2026-11-26.jsonl", "descriptions_2026-11-26.jsonl", "seen.json", "employers.csv"):
+            assert first[name] == second[name], f"{name} changed on a same-day rerun"
+        # still new today, not carried from today; numbered 1..n once
+        again = read(data / "candidates_2026-11-26.jsonl")
+        assert not any(c["carried_from"] for c in again), again
+        assert [c["n"] for c in again] == list(range(1, len(again) + 1))
+        # employer state: only the employers added by the first run, now polled
+        s1, s2 = json.loads(first["employers_state.json"]), json.loads(second["employers_state.json"])
+        changed = {k for k in set(s1) | set(s2) if s1.get(k) != s2.get(k)}
+        assert changed == {f"{r['ats']}:{r['slug']}" for r in added}, changed
+
+        A.collect(root, DAY1, data, env, fetch=FakeNet(), now=now)
+        assert snapshot() == second, "a third run on the same day changed something"
 
 
 def employers_checks():
