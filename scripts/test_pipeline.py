@@ -53,7 +53,7 @@ ANALYSIS = {
     "summary": "Junior role on a PostgreSQL platform with mentoring.",
 }
 MATCH = {
-    "schema_version": 3, "work_id": WID,
+    "schema_version": 4, "work_id": WID,
     "assessments": [
         {"req_id": "E1", "status": "met", "evidence": ["HF-F4"], "note": "Window functions and CTEs."},
         {"req_id": "E2", "status": "met", "evidence": ["HF-F1", "BS-F1"], "note": ""},
@@ -75,6 +75,7 @@ WEIGHTS = {"core": 3, "standard": 2, "minor": 1, "desirable_factor": 0.5, "parti
 SCORING = {"apply_min": 70, "stretch_min": 45, "auto_skip_hard_conflicts": False, "weights": WEIGHTS}
 SEARCH = {"target_roles": ["data engineer", "analytics engineer"], "levels": ["entry", "junior"], "level_stretch": 1, "locations": ["Bristol", "Bath", "remote"],
           "relocate": False, "right_to_work": ["UK"], "needs_sponsorship": False,
+          "work_modes": ["remote", "hybrid"], "max_office_days": 2, "min_salary": 30000, "salary_currency": "GBP",
           "hard_no": ["unpaid", "commission only"]}
 
 
@@ -221,8 +222,13 @@ def main():
         bad_match(lambda m: m["strengths"][0].update(evidence=["HF-X1"]), "does not match")
         bad_match(lambda m: m["strengths"][0].update(evidence=["ZZ-F1"]), "ZZ-F1 does not exist")
         bad_match(lambda m: m["gaps"][0].update(req_ids=["D9"]), "D9 is not a requirement")
-        conflict = {"field": "work_mode", "severity": "soft", "note": "x"}
-        bad_match(lambda m: m["conflicts"].extend([conflict, conflict]), "work_mode appears more")
+        conflict = {"field": "hard_no", "severity": "hard", "note": "x"}
+        bad_match(lambda m: m["conflicts"].extend([conflict, conflict]), "hard_no appears more")
+        # logistics are code's: the Scorer may not give them as conflicts
+        for field in ("location", "work_mode", "salary", "right_to_work"):
+            errs = PL.match_errors(dict(MATCH, conflicts=[{"field": field, "severity": "soft", "note": "x"}]),
+                                   ANALYSIS, {}, ["data engineer"])
+            assert errs[0] == f"conflicts: {field} is checked by code from analysis.json; leave it out", errs
         bad_match(lambda m: m["conflicts"].append(dict(conflict, field="level")), "is not one of")
         bad_match(lambda m: m.update(preferences=[]), "unexpected key 'preferences'")
         bad_match(lambda m: m.update(score=90), "unexpected key 'score'")
@@ -282,6 +288,88 @@ def main():
         assert gated(lg(locations=["Remote"], work_mode="onsite"), lambda s: s.update(locations=["remote"])) \
             == ["location"]
 
+        # ---- logistics checked by code: compatible, conflict (with severity) or unknown, never assumed
+        def lgx(change=None, search_change=None, overridden=()):
+            a, s = copy.deepcopy(ANALYSIS), copy.deepcopy(SEARCH)
+            if change:
+                change(a)
+            if search_change:
+                search_change(s)
+            return {c["field"]: (c["status"], c.get("severity")) for c in PL.logistics(a, s, overridden)}
+
+        ok = ("compatible", None)
+        unknown = ("unknown", None)
+        assert lgx() == {"right_to_work": ok, "location": ok, "work_mode": ok, "salary": ok}
+        # right to work
+        assert lgx(lg(sponsorship="offered", country="United States"))["right_to_work"] == ok
+        assert lgx(lg(country="United Kingdom"))["right_to_work"] == ok
+        assert lgx(lg(country="United States"))["right_to_work"] == ("conflict", "hard")
+        assert lgx(lg(country="United States", sponsorship="unclear"))["right_to_work"] == unknown
+        assert lgx(lg(country=None, sponsorship="unclear"))["right_to_work"] == unknown   # not "no conflict"
+        need = lambda s: s.update(needs_sponsorship=True)   # noqa: E731
+        assert lgx(search_change=need)["right_to_work"] == ("conflict", "hard")
+        assert lgx(lg(sponsorship="unclear"), need)["right_to_work"] == unknown
+        # location
+        assert lgx(lg(work_mode="remote", office_days_per_week=None, locations=[]))["location"] == ok
+        assert lgx(lg(work_mode="unclear", office_days_per_week=None))["location"] == unknown
+        assert lgx(lg(work_mode="onsite", locations=[]))["location"] == unknown
+        assert lgx(lg(work_mode="onsite", locations=["Bath, Somerset"]))["location"] == ok
+        assert lgx(lg(work_mode="onsite", locations=["London"]))["location"] == ("conflict", "hard")
+        assert lgx(lg(work_mode="onsite", locations=["London"]),
+                   lambda s: s.update(relocate=True))["location"] == ("conflict", "soft")
+        assert lgx(lg(locations=["London"], office_days_per_week=None))["location"] == ("conflict", "soft")
+        # a country among the places covers every office in it
+        uk = lambda s: s.update(locations=["United Kingdom"])   # noqa: E731
+        assert lgx(lg(work_mode="onsite", locations=["London"]), uk)["location"] == ok
+        assert lgx(lg(work_mode="onsite", locations=["Dublin"], country="Ireland"), uk)["location"] == ("conflict", "hard")
+        assert gated(lg(locations=["London"], work_mode="onsite"), uk) == []
+        # work mode and office days
+        assert lgx(lg(work_mode="unclear", office_days_per_week=None))["work_mode"] == unknown
+        assert lgx(lg(work_mode="onsite"))["work_mode"] == ("conflict", "soft")
+        assert lgx(lg(office_days_per_week=3))["work_mode"] == ("conflict", "soft")
+        assert lgx(lg(office_days_per_week=None))["work_mode"] == unknown
+        assert lgx(lg(office_days_per_week=None), lambda s: s.update(max_office_days=5))["work_mode"] == ok
+        assert lgx(lg(work_mode="remote", office_days_per_week=None))["work_mode"] == ok
+        assert lgx(lg(work_mode="remote"), lambda s: s.update(work_modes=["onsite"]))["work_mode"] == \
+            ("conflict", "soft")
+        # salary: yearly, in the profile's currency; a day rate or another currency is not converted
+        sal = lambda **kw: lg(salary={"min": None, "max": None, "currency": "GBP", "period": "year", **kw})  # noqa: E731
+        assert lgx(sal())["salary"] == unknown
+        assert lgx(sal(min=25000, max=28000))["salary"] == ("conflict", "soft")
+        assert lgx(sal(min=28000, max=32000))["salary"] == ok                 # the top reaches the minimum
+        assert lgx(sal(min=29000))["salary"] == ("conflict", "soft")
+        assert lgx(sal(max=2500, period="month"))["salary"] == ok             # 30,000 a year
+        assert lgx(sal(max=2400, period="month"))["salary"] == ("conflict", "soft")
+        assert lgx(sal(min=300, max=350, period="day"))["salary"] == unknown
+        assert lgx(sal(min=20, period="hour"))["salary"] == unknown
+        assert lgx(sal(min=25000, max=28000, currency="EUR"))["salary"] == unknown
+        assert lgx(sal(min=25000, max=28000, currency="£"))["salary"] == ("conflict", "soft")
+        assert lgx(sal(min=25000, max=28000, currency=None))["salary"] == ("conflict", "soft")
+        assert lgx(sal(min=25000), lambda s: s.update(min_salary=0))["salary"] == ok
+        # a gate the person overrode: its conflict is soft, and the note says why
+        onsite_london = lg(work_mode="onsite", locations=["London"])
+        assert lgx(onsite_london, overridden={"location"})["location"] == ("conflict", "soft")
+        a = copy.deepcopy(ANALYSIS)
+        onsite_london(a)
+        assert "gate overridden" in next(c for c in PL.logistics(a, SEARCH, {"location"}) if c["field"] == "location")["note"]
+        # in the score: code conflicts cost points like any soft conflict; unknowns are shown, not counted
+        manifest = {"search": SEARCH, "scoring": SCORING}
+        base = PL.aggregate(ANALYSIS, MATCH, manifest)
+        assert base["features"]["logistics_unknown"] == 0 and not any("not checked" in r for r in base["reasons"])
+        a = copy.deepcopy(ANALYSIS)
+        sal(min=25000, max=28000)(a)
+        r = PL.aggregate(a, MATCH, manifest)
+        assert r["score"] == base["score"] - 10, (r["score"], base["score"])
+        assert {"field": "salary", "severity": "soft", "by": "code",
+                "note": "up to GBP 28,000 a year, below your minimum GBP 30,000"} in r["conflicts"], r["conflicts"]
+        a = copy.deepcopy(ANALYSIS)
+        sal()(a)
+        lg(office_days_per_week=None)(a)
+        r = PL.aggregate(a, MATCH, manifest)
+        assert r["score"] == base["score"] and r["features"]["logistics_unknown"] == 2, r
+        assert "not checked, the advert does not say enough: work_mode (hybrid, office days not stated; you " \
+               "accept up to 2); salary (no salary in the advert)" in r["reasons"], r["reasons"]
+
         # ---- gate flow: stopped, shown at CP1, overridden by the person
         a = copy.deepcopy(ANALYSIS)
         a["logistics"].update(locations=["London"], work_mode="onsite", office_days_per_week=5,
@@ -292,6 +380,10 @@ def main():
         res = json.loads((folder / "result.json").read_text())
         assert (res["stage"], res["verdict"], res["score"], res["certain"]) == ("gate", "skip", None, True)
         assert res["features"]["level_gap"] == 0 and res["features"]["fit"] is None
+        # the logistics are shown even when the gate stops the vacancy
+        assert {c["field"]: c["status"] for c in res["logistics"]} == {
+            "right_to_work": "compatible", "location": "conflict", "work_mode": "conflict", "salary": "compatible"}
+        assert res["features"]["logistics_unknown"] == 0
         rep = (folder / "report.md").read_text()
         assert "## Verdict: SKIP (stopped at the gate)" in rep and "gate demo-kestrel --override" in rep, rep
         assert "| E1 | SQL | core |" in rep
@@ -301,6 +393,10 @@ def main():
         res = PL.check_match(work, WID, ALEX)
         assert res["gate_overridden"] and res["verdict"] == "apply"
         assert "Gate overridden by the person: location:" in (folder / "report.md").read_text()
+        rep = (folder / "report.md").read_text()
+        assert "## Logistics (checked by code)" in rep and "| location | conflict (soft) | office in London" in rep, rep
+        assert {"field": "location", "severity": "soft", "by": "code"}.items() <= next(
+            c for c in res["conflicts"] if c["field"] == "location").items(), res["conflicts"]
         write(folder, "analysis.json", ANALYSIS)
         PL.run_gate(work, WID, ALEX)
         PL.check_match(work, WID, ALEX)
@@ -314,7 +410,8 @@ def main():
                 count[kind] += 1
                 reqs.append({"id": f"{kind}{count[kind]}", "kind": "essential" if kind == "E" else "desirable",
                              "importance": importance, "category": (category or ["skill"])[0]})
-            a = {"requirements": reqs, "level": {"real": level}, "role": {"text": role, "quote": role}}
+            a = {"requirements": reqs, "level": {"real": level}, "role": {"text": role, "quote": role},
+                 "logistics": LOGISTICS}   # all compatible with SEARCH
             m = {"assessments": [{"req_id": r["id"], "status": s} for r, s in zip(reqs, statuses)],
                  "conflicts": [{"field": f, "severity": sev, "note": "x"} for f, sev in conflicts]}
             return PL.aggregate(a, m, {"search": search, "scoring": scoring})
@@ -390,7 +487,7 @@ def main():
         assert r["features"] == {"fit": 76.9, "score": 57, "core_missing": 0, "essential_met_share": 0.8,
                                  "desirable_met_share": 0.667, "unknown_share": 0.077, "soft_conflicts": 2,
                                  "hard_conflicts": 0, "level_gap": 1, "role_conflict": 0,
-                                 "steps_to_change": 1}, r["features"]
+                                 "steps_to_change": 1, "logistics_unknown": 0}, r["features"]
         # stability: how many status steps (one per requirement) change the verdict
         steps1 = dict(SCORING, weights=dict(WEIGHTS, uncertainty_steps=1))
         r = agg(ten, tens(8), scoring=steps1)       # 80: two steps down are 70, still apply
@@ -416,7 +513,8 @@ def main():
         ca = {"requirements": [{"id": f"E{i}", "kind": "essential", "importance": "standard", "category": "skill"}
                                for i in range(1, 11)] + [{"id": "E11", "kind": "essential", "importance": "core",
                                                           "category": "location"}],
-              "level": {"real": "junior"}, "role": {"text": "web developer", "quote": "x"}}
+              "level": {"real": "junior"}, "role": {"text": "web developer", "quote": "x"},
+              "logistics": LOGISTICS}
         def scorer_run(statuses, conflicts=()):
             return {"assessments": [{"req_id": f"E{i}", "status": s, "evidence": ["HF-F1"] if s in ("met", "partial") else [],
                                      "note": "x"} for i, s in enumerate(statuses, 1)],

@@ -262,7 +262,7 @@ The vacancy text is the only source about the vacancy.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "work_id": "2026-12-01-n3",
   "assessments": [
     {"req_id": "E1", "status": "met", "evidence": ["HF-F1", "PB-F3"],
@@ -271,7 +271,7 @@ The vacancy text is the only source about the vacancy.
      "note": "No dbt; scheduling was cron."}
   ],
   "conflicts": [
-    {"field": "work_mode", "severity": "soft", "note": "Three office days; profile allows two."}
+    {"field": "role", "severity": "soft", "note": "Back-end developer; target roles: full-stack developer."}
   ],
   "strengths": [{"text": "Hands-on PostgreSQL loading", "evidence": ["HF-B1"]}],
   "gaps": [{"text": "No orchestration tool", "req_ids": ["D1"]}],
@@ -281,10 +281,10 @@ The vacancy text is the only source about the vacancy.
 
 - `status`: `met | partial | missing | unknown`. `met` and `partial` need ≥1 evidence ID (fact or bullet). `missing` may cite Do-not-say IDs.
 - `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`. Base web technologies are the one exception the other way: work in a framework is evidence for what it is built on (TypeScript for JavaScript, React components for HTML, Tailwind for CSS), never the reverse, and a framework running on Node.js is not Node.js back-end work.
-- `conflicts`: only real differences with `search`, at most one per field. `field`: `role | location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
+- `conflicts`: only what code cannot check, at most one per field. `field`: `role | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). Location, work mode and office days, salary and right to work are checked by code (§8a); `hard_no` here is the advert saying a `search.hard_no` phrase in other words (code finds the exact phrase). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
 - The Scorer does **not** give a number or a verdict, and does not change the Analyst's importance.
 
-**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`; a `role` conflict only when the profile has `target_roles` and the advert's role is not one of them.
+**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`; no logistics field in `conflicts` (code checks those); a `role` conflict only when the profile has `target_roles` and the advert's role is not one of them.
 
 ## 8. Stage 0: gates (code)
 
@@ -301,6 +301,24 @@ Levels come from the profile only. With `levels = ["junior", "mid"]` and `level_
 
 `gate` writes `gate.json` (`fired`, `override`). When a gate fires, it also writes `result.json` (verdict `skip`, stage `gate`) and a short `report.md`, and the Scorer does not run. `gate --override` records the person's choice and sends the vacancy on; the report then says the gate was overridden. `check-match` refuses to run without `gate.json` or on a gated vacancy that was not overridden.
 
+## 8a. Logistics (code)
+
+`logistics()` in `pipeline.py` checks each logistics field of `analysis.json` against `search` and gives it a status:
+`compatible`, `conflict` (with a severity) or `unknown`. Unknown is its own answer: when the advert does not say,
+nothing is assumed either way, and the report shows it.
+
+| Field | Compatible | Conflict | Unknown |
+|---|---|---|---|
+| `right_to_work` | sponsorship offered, or the job's country is in `right_to_work` and no sponsorship is needed | hard: sponsorship not offered, and the person needs it or the country is outside `right_to_work` | no country, or sponsorship not stated when it matters |
+| `location` | fully remote, or the office is in `search.locations` (a town named in the advert, or the job's country, such as `UK`) | hard: office outside the places and `relocate` false; soft: `relocate` true, or hybrid with office days not stated | office needed but no town named; no word on office or remote |
+| `work_mode` | the mode is in `work_modes` and office days are within `max_office_days` | soft: a mode not in `work_modes`, or more office days than `max_office_days` | `unclear`; hybrid with office days not stated (unless `max_office_days` is 5) |
+| `salary` | the top of the range, as a year, is at least `min_salary`; or `min_salary` is 0 | soft: the top is below `min_salary` | no salary; a rate per day or hour (not turned into a year); another currency (not converted) |
+
+A month is ×12; the currency is compared as a code (`£` is GBP) and a missing currency is taken as the profile's.
+The gates (§8) use the same fields for the clear-cut cases; after `gate --override` the overridden field's
+conflict is soft, since the person accepted it. Code conflicts cost points like the Scorer's (§9); unknown fields
+cost nothing and are listed in the reasons and in the feature `logistics_unknown`.
+
 ## 9. Stage 2: aggregation (code)
 
 Weights live in the profile (`[scoring.weights]`, §5.2):
@@ -312,7 +330,7 @@ fit        = 100 × Σ got / Σ weight              (scored requirements only)
 score      = max(0, round(fit − soft_conflict_penalty × soft conflicts))
 ```
 
-Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, plus a soft `level` conflict from code when the real level is above the person's highest level or below their lowest.
+Conflicts are the Scorer's (`role`, `hard_no`; `hard_no` always `hard`), the logistics conflicts from code (§8a), plus a soft `level` conflict from code when the real level is above the person's highest level or below their lowest.
 
 **Verdict**:
 
@@ -329,9 +347,9 @@ Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, pl
 
 **Stability**: code also tries up to two such steps and adds a line to the reasons: "the verdict holds for any 2 status steps", or which steps change it. One step on a standard requirement is worth about 4–5 points in a typical advert, more in a short one.
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict).
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a).
 
-`report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), conflicts with their source, red flags, strengths, gaps.
+`report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), a logistics table (status of each field, §8a), conflicts with their source, red flags, strengths, gaps.
 
 ## 10. Stage 3: Verdict Judge (LLM, only when uncertain)
 
@@ -427,7 +445,8 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - schema validator: required fields, enums, types, patterns.
 - `check-analysis`: a quote not in the advert, a duplicate ID, a keyword pointing to a missing requirement.
 - `check-analysis` also: a logistics quote not in the advert, a missing importance, only logistics requirements.
-- `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice.
+- `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice, a logistics conflict from the Scorer.
+- logistics: each field compatible, conflict or unknown (§8a), including day rates, other currencies, monthly salaries, hybrid with no office days, no country, an overridden gate.
 - gates one by one, including levels set by the profile (a senior candidate is not stopped by a lead role), the override flow.
 - aggregation: thresholds, the uncertainty margin and the status-step check, importance and desirable weights, the core cap, unknown share, logistics not scored, soft and forced-hard conflicts, level conflicts, weights from the profile, the features.
 - `check-judge`: only when uncertain, refs exist, no `apply` with a hard conflict, `agrees_with_formula`.
@@ -470,6 +489,10 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
 13. **Agent spread is handled, not hidden**: the Scorer is not repeatable, so code checks whether one
    status step would change the verdict and sends such cases to the judge; `compare` shows what
    differs between two runs; each status that flips on the same evidence becomes a sharper card rule.
+14. **Logistics are checked by code, not by the Scorer**: work mode, office days, salary, place and
+   right to work are compared with `search` by `logistics()` (§8a), each field `compatible`, `conflict`
+   or `unknown`. An LLM does not do what code can compute, and an advert that says nothing is shown as
+   unknown, not as compatible.
 
 ## 16. Profile interview
 

@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 3
+      "const": 4
     },
     "work_id": {
       "type": "string",
@@ -64,7 +64,7 @@
     },
     "conflicts": {
       "type": "array",
-      "description": "Only real differences between the advert and search; level conflicts come from code. role: the advert's role is not one of search.target_roles (soft: a neighbouring role; hard: another line of work).",
+      "description": "Only real differences between the advert and search that code cannot check. role: the advert's role is not one of search.target_roles (soft: a neighbouring role; hard: another line of work). hard_no: the advert says something in search.hard_no in other words. Location, work mode, salary, right to work and level are checked by code.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -77,10 +77,6 @@
           "field": {
             "enum": [
               "role",
-              "location",
-              "work_mode",
-              "salary",
-              "right_to_work",
               "hard_no"
             ]
           },

@@ -16,7 +16,7 @@ The coordinator gives you:
   and from `[person]` only `location`, the town the person lives in; skip the rest of `[person]`,
   contacts are not needed) and every `knowledge.md` and `bullets.md` it lists.
 - `<work>/match.json`: write your result here, as JSON matching `pipeline/schemas/match.schema.json`
-  exactly (`schema_version` 3). `work_id` is the name of the `<work>` folder.
+  exactly (`schema_version` 4). `work_id` is the name of the `<work>` folder.
 
 Do not read `vacancy.md`, other work folders or anything else.
 
@@ -65,13 +65,11 @@ Do not read `vacancy.md`, other work folders or anything else.
   (towns, a country, `remote`) and `search.relocate`. For a requirement to be based in or near a
   town: if a fact gives where the person lives, cite it and use `met` or `missing`; with only
   `[person] location` to go on, use `unknown` and say in the note where they live, roughly how far
-  that is, and whether they accept relocation. A `location` conflict only when the town is outside
-  `search.locations` and `search.relocate` is false.
-- `conflicts`: only real differences between `logistics` (and the advert's requirements) and `search`,
-  for role, location, work_mode (including office days above `max_office_days`), salary (below
-  `min_salary`), right_to_work and hard_no. One entry per field at most. `hard` when it rules the job
-  out for this person; `soft` when it is a cost they might accept. Nothing when the advert is silent.
-  Level is not yours: code compares it with `search.levels`.
+  that is, and whether they accept relocation.
+- `conflicts`: only `role` and `hard_no`, one entry each at most. Location, work mode and office days,
+  salary, right to work and level are checked by code from `analysis.json` against `search`; never
+  list them, even when you see a difference. `hard_no`: the advert says one of `search.hard_no` in
+  other words (code already finds the exact phrase); `hard`. Nothing when the advert is silent.
 - `role`: compare the Analyst's `role.text` with `search.target_roles`. The same role under another
   name is not a conflict ("software engineer, web" for "web developer"). A neighbouring role the
   person could do (back-end for a full-stack developer) is `soft`; another line of work (front-end

@@ -192,7 +192,8 @@ vacancy (collector run or a text file)
 |---|---|---|
 | Vacancy Analyst | agent (sonnet) | The role the advert is for; requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote and an importance (`core`, `standard`, `minor`); stated and real level; logistics; red flags |
 | Gate | code | Stops a vacancy only when it clearly cannot work: no right to work, a `hard_no` phrase, a level too far above yours, an office outside your places. You still see it and can send it on with `gate --override` |
-| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; real conflicts with your preferences, including a role that is not one of your target roles. No number |
+| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; a role that is not one of your target roles. No number |
+| Logistics | code | Work mode and office days, salary (as a year, same currency), place and right to work against your profile: each `compatible`, `conflict` or `unknown`; an advert that does not say is shown as unknown, never as fine |
 | Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain: near a threshold, or one status step away from another verdict. A neighbouring role is at most `stretch`, another line of work is `skip` |
 | Verdict Judge | agent (opus), only when uncertain | Reads the whole case, recommends a verdict with up to three reasons citing IDs |
 | You | | Decide. `skip` also adds the link to `settings/exclude.txt`. Every decision is logged with the numbers behind it, so the weights can be tuned to your choices later |

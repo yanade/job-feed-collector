@@ -75,8 +75,8 @@ A CV never says these, and the gates depend on them:
 |---|---|---|
 | `target_roles` | which roles you apply for | you and the collector (see below) |
 | `levels`, `level_stretch` | the levels you apply for, and how far above your highest you still want to see | level gate, soft level conflict |
-| `locations`, `work_modes`, `max_office_days`, `relocate` | where and how you can work | location gate, conflicts |
-| `min_salary`, `salary_currency` | your floor, or 0 | salary conflict |
+| `locations`, `work_modes`, `max_office_days`, `relocate` | where and how you can work | location gate; location and work mode checked by code |
+| `min_salary`, `salary_currency` | your yearly floor, or 0 | salary checked by code (a day rate or another currency is shown as unknown) |
 | `right_to_work`, `needs_sponsorship` | countries where you may work without a visa | right-to-work gate |
 | `hard_no` | phrases that rule a job out | hard-no gate |
 
