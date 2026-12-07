@@ -157,7 +157,7 @@ knowledge = "experience/harbourline/knowledge.md"
 bullets = "experience/harbourline/bullets.md"
 ```
 
-Only `person` holds contacts; v1 agents do not need them and are not given them. `level_stretch` (default 1), `max_office_days` (5), `relocate` (false) and `[scoring.weights]` (the values above) are optional: `profile_store.py` fills in the defaults, so code always finds them.
+Only `person` holds contacts; v1 agents do not need them and are not given them. The Scorer reads `person.location` alone, to judge "based in or near" requirements. `level_stretch` (default 1), `max_office_days` (5), `relocate` (false) and `[scoring.weights]` (the values above) are optional: `profile_store.py` fills in the defaults, so code always finds them.
 
 ### 5.3 `knowledge.md`
 
@@ -256,7 +256,7 @@ The vacancy text is the only source about the vacancy.
 
 ## 7. Match Scorer
 
-**Input**: `analysis.json`, the manifest (`search`, `scoring`, `experience`, not `person`) and the knowledge/bullets files it lists.
+**Input**: `analysis.json`, the manifest (`search`, `scoring`, `experience`, and `person.location` only) and the knowledge/bullets files it lists.
 **Output**: `work/<id>/match.json`, schema `pipeline/schemas/match.schema.json` (version 3).
 
 ```json
@@ -279,7 +279,7 @@ The vacancy text is the only source about the vacancy.
 ```
 
 - `status`: `met | partial | missing | unknown`. `met` and `partial` need ≥1 evidence ID (fact or bullet). `missing` may cite Do-not-say IDs.
-- `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`.
+- `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`. Base web technologies are the one exception the other way: work in a framework is evidence for what it is built on (TypeScript for JavaScript, React components for HTML, Tailwind for CSS), never the reverse, and a framework running on Node.js is not Node.js back-end work.
 - `conflicts`: only real differences with `search`, at most one per field. `field`: `role | location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
 - The Scorer does **not** give a number or a verdict, and does not change the Analyst's importance.
 

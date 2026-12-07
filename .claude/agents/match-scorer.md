@@ -12,8 +12,9 @@ each requirement, how far the profile supports it, citing the exact profile line
 
 The coordinator gives you:
 - `<work>/analysis.json`: the requirements (`E1..`, `D1..`) with their importance, level and logistics.
-- `<profile>`: the profile folder. Read `profile.toml` (tables `search`, `scoring` and `experience`;
-  skip `[person]`, contacts are not needed) and every `knowledge.md` and `bullets.md` it lists.
+- `<profile>`: the profile folder. Read `profile.toml` (tables `search`, `scoring` and `experience`,
+  and from `[person]` only `location`, the town the person lives in; skip the rest of `[person]`,
+  contacts are not needed) and every `knowledge.md` and `bullets.md` it lists.
 - `<work>/match.json`: write your result here, as JSON matching `pipeline/schemas/match.schema.json`
   exactly (`schema_version` 3). `work_id` is the name of the `<work>` folder.
 
@@ -41,6 +42,12 @@ Do not read `vacancy.md`, other work folders or anything else.
 - `unknown`: the profile says nothing at all about the topic, so you cannot tell; rare, since a
   named tool that is absent is `missing`.
 - If your note says the profile does not have the thing, the status is `missing`.
+- Base web technologies are part of the work built on them, so a fact about that work is evidence
+  for them, with a note saying so: TypeScript for JavaScript; front-end work in React, Vue, Angular
+  or Svelte (components, screens, pages) for HTML; Tailwind, Sass, CSS modules or CSS-in-JS for CSS.
+  Daily use of the framework makes the base technology `met`; occasional use makes it `partial`.
+  Only these, and only this way round: JavaScript is not TypeScript, and a front-end framework that
+  runs on Node.js (Next.js) is not Node.js back-end work.
 - `met` and `partial` cite at least one `-F` or `-B` ID and never a `-X` ID. Cite only IDs that exist;
   a script checks every one.
 - If a Do not say item covers the requirement, it cannot be `met`.
@@ -50,6 +57,12 @@ Do not read `vacancy.md`, other work folders or anything else.
   quote the fact's own words. A Do not say item limits your wording too, not only the status.
 - Importance is the Analyst's; do not change or argue with it.
 - Years: count only what the dates in `experience` support.
+- Where the person lives is `[person] location`; the places they accept are `search.locations`
+  (towns, a country, `remote`) and `search.relocate`. For a requirement to be based in or near a
+  town: if a fact gives where the person lives, cite it and use `met` or `missing`; with only
+  `[person] location` to go on, use `unknown` and say in the note where they live, roughly how far
+  that is, and whether they accept relocation. A `location` conflict only when the town is outside
+  `search.locations` and `search.relocate` is false.
 - `conflicts`: only real differences between `logistics` (and the advert's requirements) and `search`,
   for role, location, work_mode (including office days above `max_office_days`), salary (below
   `min_salary`), right_to_work and hard_no. One entry per field at most. `hard` when it rules the job
