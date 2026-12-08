@@ -1,0 +1,49 @@
+# Synthetic profile: Morgan Ellis and everything below are invented.
+
+schema_version = 1
+
+[person]
+name = "Morgan Ellis"
+email = "morgan.ellis@example.com"
+phone = "07700 900481"
+location = "Westbridge, UK"
+links = []
+
+[search]
+target_roles = ["business intelligence analyst", "data analyst"]
+levels = ["entry", "junior"]
+level_stretch = 1
+locations = ["Westbridge", "remote"]
+work_modes = ["remote", "hybrid", "onsite"]
+max_office_days = 5
+relocate = false
+min_salary = 0
+salary_currency = "GBP"
+right_to_work = ["UK"]
+needs_sponsorship = false
+hard_no = []
+
+[scoring]
+apply_min = 70
+stretch_min = 45
+auto_skip_hard_conflicts = false
+
+[[experience]]
+id = "WH"
+title = "Visitor Services Coordinator"
+org = "Westbridge Museum Trust"
+type = "job"
+start = "2022-06"
+end = "2025-02"
+knowledge = "experience/WH/knowledge.md"
+bullets = "experience/WH/bullets.md"
+
+[[experience]]
+id = "PJ"
+title = "Visitor Attendance Dashboard"
+org = "Personal learning project"
+type = "project"
+start = "2025-03"
+end = "2025-05"
+knowledge = "experience/PJ/knowledge.md"
+bullets = "experience/PJ/bullets.md"
