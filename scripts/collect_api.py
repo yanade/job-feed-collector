@@ -45,6 +45,7 @@ Output: data/candidates_<date>.jsonl (vacancies in today's feed first seen
 today, and those carried from earlier days while they stay in the feed, within
 the posting age), data/descriptions_<date>.jsonl and data/summary_<date>.txt
 (one line per source: returned, kept; employers added or changed today).
+The day's files are checked by output_check.py before the state is saved.
 Tests in tests/test_collect_api.py.
 """
 
@@ -68,6 +69,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import collect as C  # noqa: E402  (shared rules of the clean step)
 import collector_settings as CS  # noqa: E402  (settings/collector_settings.yaml)
 import employers as E  # noqa: E402  (the employer watch list)
+import output_check as O  # noqa: E402  (data-quality check of the day's files)
 import state_store as S  # noqa: E402  (seen and employers_state)
 
 USER_AGENT = "job-collector/1.0"
@@ -862,6 +864,10 @@ def collect(checkout, today, data_dir, env, fetch=http_get, now=None):
                    + f"; {in_feed} keys in today's feed; employers "
                    + ", ".join(f"{n} {s}" for s, n in counts.items()))
     (data_dir / f"summary_{day}.txt").write_text("\n".join(summary) + "\n")
+    # bad output stops the run before the state moves on: the next run collects the day again
+    bad = O.errors(data_dir, day)
+    if bad:
+        raise SystemExit(f"output check failed, state not saved ({len(bad)} errors):\n" + "\n".join(bad[:20]))
     S.save_state("seen", seen, data_dir)
     S.save_state("employers_state", state, data_dir)
     E.save(checkout, rows)

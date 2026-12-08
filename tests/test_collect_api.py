@@ -16,6 +16,7 @@ import pytest
 import collect_api as A
 import collector_settings as CS
 import employers as E
+import output_check as O
 import state_store as S
 from conftest import REPO
 
@@ -543,6 +544,18 @@ def test_day2_a_lever_posting_that_left_the_list_but_is_live(day2):
 
 def test_day2_the_employer_added_on_day1_is_polled(day2):
     assert "ATS:Northern Co lever: returned 0, kept 0" in day2.text
+
+
+def test_every_collected_day_passes_the_output_check(day1, day2):
+    assert O.errors(day1.data, "2026-11-26") == [] and O.errors(day1.data, "2026-11-27") == []
+
+
+def test_bad_output_stops_the_run_before_the_state_is_saved(tmp_path, monkeypatch):
+    root, data = make_checkout(tmp_path), tmp_path / "data"
+    monkeypatch.setattr(O, "errors", lambda data_dir, day: ["candidates_2026-11-26.jsonl line 1: broken"])
+    with pytest.raises(SystemExit, match="output check failed, state not saved"):
+        A.collect(root, DAY1, data, ENV, fetch=FakeNet(), now=MORNING)
+    assert (data / "candidates_2026-11-26.jsonl").exists() and not (data / "seen.json").exists()
 
 
 def test_past_the_posting_age_a_vacancy_is_no_longer_carried(day1, day2, tmp_path):

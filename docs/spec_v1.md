@@ -48,7 +48,7 @@ A fictional demo candidate (`examples/alex/`) makes the whole pipeline run out o
 ## 3. Flow
 
 ```
-collector ──> data/candidates_<date>.jsonl + descriptions_<date>.jsonl
+collector ──> data/candidates_<date>.jsonl + descriptions_<date>.jsonl   (checked by output_check.py)
                 │
    pipeline.py prepare --run-date D --n 3      (or --file my_jd.txt)
                 ▼
@@ -391,6 +391,7 @@ pipeline/roles.md                      # overview of the roles and the coordinat
 pipeline/schemas/analysis.schema.json
 pipeline/schemas/match.schema.json
 pipeline/schemas/judge.schema.json
+pipeline/schemas/candidate.schema.json, description.schema.json   # collector output, one line each
 .claude/agents/vacancy-analyst.md      # model, tools, card; paths are placeholders
 .claude/agents/match-scorer.md
 .claude/agents/verdict-judge.md
@@ -399,6 +400,7 @@ scripts/pipeline.py                    # prepare, check-profile, check-analysis,
                                        # check-judge, decide, eval
 scripts/profile_store.py               # reads manifest + markdown IDs
 scripts/schema_check.py                # stdlib validator for the JSON Schema subset we use
+scripts/output_check.py                # data-quality check of the collector's day files
 tests/test_pipeline.py, test_profile_store.py, test_schema_check.py   # pytest
 templates/profile/profile.example.toml
 templates/profile/experience/_template/{knowledge.md,bullets.md}

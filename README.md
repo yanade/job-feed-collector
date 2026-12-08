@@ -73,6 +73,11 @@ dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons
    in its feed is carried over, not shown as new.
 5. **Writes** `data/candidates_<date>.jsonl` (your level first), `summary_<date>.txt` and
    `descriptions_<date>.jsonl`. On GitHub `data/` is uploaded as the run's artifact.
+6. **Checks its own output** before saving what it remembers (`scripts/output_check.py`): every line
+   against `pipeline/schemas/candidate.schema.json` and `description.schema.json`, numbers 1..N, no
+   vacancy key twice, real dates and none after the day, a description for exactly the candidates marked
+   `has_description`. A failed check stops the run and the state is not saved, so the next run collects
+   the day again. By hand: `python3 scripts/output_check.py data 2026-12-04`.
 
 ### Your search
 
@@ -251,12 +256,12 @@ runs the agents and costs tokens.
 
 | Path | What |
 |---|---|
-| `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
+| `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`, `output_check.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
 | `tests/` | The tests (pytest), one file per script |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
-| `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output is checked against |
+| `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output and the collector's output are checked against |
 | `templates/profile/` | The profile template |
 | `examples/` | The invented demo candidate, adverts and golden expectations |
 | `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md) |

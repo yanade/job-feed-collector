@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "description.schema.json",
+  "title": "Collector output: one full description",
+  "description": "One line of data/descriptions_<date>.jsonl, written by scripts/collect_api.py for each candidate with has_description true. Checked by scripts/output_check.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "key",
+    "description"
+  ],
+  "properties": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z-]+:\\S+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
