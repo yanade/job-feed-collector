@@ -231,6 +231,47 @@ def test_a_collection_replayed_from_the_fixtures_passes_the_output_check(tmp_pat
     assert cands, text
 
 
+def test_an_adzuna_phrase_that_finds_nothing_says_why(tmp_path):
+    """The bug this catches: phrases like 'junior full stack developer' found nothing for weeks, and the
+    summary only said 'returned 0'. Replayed on Adzuna's real empty reply."""
+    root = tmp_path / "checkout"
+    (root / "settings").mkdir(parents=True)
+    (root / "settings" / "collector_settings.example.yaml").write_text(
+        (REPO / "settings" / "collector_settings.example.yaml").read_text())
+    (root / "settings" / "collector_settings.yaml").write_text(
+        SETTINGS + "junior_words: junior, graduate\nlevel_words: senior, lead\n")
+    (root / "settings" / "search_sources.md").write_text(SOURCES.replace(
+        "| A10 | DataEngineeringJobs | daily | - | UK | |",
+        "| A2 | Adzuna | daily | `junior full stack developer` | UK | |\n"
+        "| A7 | Adzuna | daily | `full stack developer` | UK | |"))
+    (root / "settings" / "employers.csv").write_text("name,ats,slug,added,added_on,status\n")
+    day = date.fromisoformat(fixture("adzuna_search_empty")["recorded"])
+    summary = A.collect(root, day, tmp_path / "data", {"ADZUNA_APP_ID": "ID", "ADZUNA_APP_KEY": "KEY"},
+                        fetch=replay("adzuna_search_empty"))
+    lines = {line.split(":")[0]: line for line in summary if " adzuna:" in line}
+    assert lines["A2 adzuna"] == (
+        "A2 adzuna: returned 0, kept 0; warning: no jobs for the exact phrase 'junior full stack developer', "
+        "a level word in the phrase (junior, graduate, ...) often finds nothing: name only the role, your level "
+        "is read from the titles (junior_words, level_words)"), lines
+    assert lines["A7 adzuna"].endswith("try a shorter phrase"), lines
+
+
+def test_an_adzuna_reply_with_jobs_has_no_warning(tmp_path):
+    root = tmp_path / "checkout"
+    (root / "settings").mkdir(parents=True)
+    (root / "settings" / "collector_settings.example.yaml").write_text(
+        (REPO / "settings" / "collector_settings.example.yaml").read_text())
+    (root / "settings" / "collector_settings.yaml").write_text(SETTINGS)
+    (root / "settings" / "search_sources.md").write_text(SOURCES.replace(
+        "| A10 | DataEngineeringJobs | daily | - | UK | |", "| A2 | Adzuna | daily | `data engineer` | UK | |"))
+    (root / "settings" / "employers.csv").write_text("name,ats,slug,added,added_on,status\n")
+    day = date.fromisoformat(fixture("adzuna_search")["recorded"])
+    summary = A.collect(root, day, tmp_path / "data", {"ADZUNA_APP_ID": "ID", "ADZUNA_APP_KEY": "KEY"},
+                        fetch=replay("adzuna_search"))
+    line = next(line for line in summary if line.startswith("A2 adzuna"))
+    assert line.startswith("A2 adzuna: returned 4") and "warning" not in line, line
+
+
 # ---------------------------------------------------------------- the anonymiser
 
 def test_scramble_keeps_markup_entities_numbers_and_domain_words():

@@ -86,13 +86,14 @@ The design behind parts 2 and 3: [docs/spec_v1.md](docs/spec_v1.md).
 | Source | How | Key needed |
 |---|---|---|
 | Reed | Official API | `REED_API_KEY` |
-| Adzuna | Official API | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
+| Adzuna | Official API; each query is an exact phrase, so name the role without a level word (`full stack developer`, not `junior full stack developer`) | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 | [dataengineeringjobs.co.uk](https://dataengineeringjobs.co.uk) | Public JSON feed of the latest data engineering vacancies; off unless you switch it on | No |
 | Greenhouse, Lever (UK and EU), Ashby, Pinpoint, Workable, SmartRecruiters, Teamtailor | Public ATS job feeds of the employers in your employer list | No |
 
 A vacancy counts as open only if it is in today's feed from the source itself: no page scraping. A
 missing key skips that source and the summary says so. Workable has no documented jobs API; the
-collector uses its public widget endpoint and warns when it returns nothing. Vacancy data from
+collector uses its public widget endpoint and warns when it returns nothing. Adzuna answers a phrase
+that matches nothing with a normal empty reply, so the summary warns about that too. Vacancy data from
 dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ### What a run does

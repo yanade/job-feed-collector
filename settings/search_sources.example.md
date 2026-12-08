@@ -12,7 +12,7 @@ limits) are in `settings/collector_settings.yaml`.
 - **Add a query:** add a row with a new ID, Set `daily`, and the query.
 - **Switch off a row:** set Set to `off`. The row stays, so it is clear the source was tried.
 - **Set:** `daily` runs on every collection; `weekly` runs on `weekly_day` (collector settings); `off` does not run.
-- **Query:** sent as written. Reed reads keywords as "any word" and ignores quotes, so its rows name only the role and the collector cuts the results by title (`role_*` settings). Adzuna reads the query as a phrase, so its rows can carry the level (`junior <role>`). A Reed or Adzuna row that runs needs a query.
+- **Query:** sent as written. Reed reads keywords as "any word" and ignores quotes, so its rows name only the role and the collector cuts the results by title (`role_*` settings). Adzuna reads the query as an exact phrase, so its rows also name only the role, without a level word: `full stack developer` finds about 190 jobs posted in two weeks, `junior full stack developer` none (measured December 2026). Your level comes from the titles: `junior_words` reads first, `level_words` removes. When an Adzuna phrase finds nothing, the summary says so. A Reed or Adzuna row that runs needs a query.
 - **Where:** `UK` (the whole country, remote included) or `places` (one request per place in `places`, within `place_radius_miles`).
 
 ## A. API sources
