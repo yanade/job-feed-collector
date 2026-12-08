@@ -25,6 +25,10 @@ answer. The person should spend their time telling, not answering a questionnair
   tool version is not blocking.
 - **Show, then write.** Show each draft (entries list, search settings, an entry's facts, bullets and
   Do not say) and write it only after the person confirms or corrects it.
+- **Placeholders are the person's to replace.** Values in capitals in `profile.toml` (`YOUR TARGET
+  ROLE`, `YOUR TOWN`, `YOUR COUNTRY`) come from the template. `check-profile` reports the search ones as
+  errors until **search** is done. Never fill them yourself from the CV or a guess: say that the search
+  settings are still to do and offer **search**. Any other error is yours to fix.
 - **Contacts only in `[person]`.** Strip name, email, phone, address and links from the CV before
   saving it to `profile/source/`, and keep them out of every other file.
 - **Talk in the person's language; write the profile in English.** Show the English draft for
@@ -44,7 +48,8 @@ questions or undecided audit findings, and what to do next.
 `profile/source/cv_original.md`. Propose the entries as a table: prefix (2–4 capitals), title,
 organisation, type (job, project, course, education, general), start and end (YYYY-MM). A project or
 award with its own role and tools gets its own entry; facts with no single home go to a `general`
-entry. Ask about missing dates and titles. After confirmation write the `[[experience]]` blocks and an
+entry. Ask about missing dates and titles. After confirmation write the `[[experience]]` blocks (in place
+of the template's example block `EX`) and an
 empty `knowledge.md`, `bullets.md` and `interview.md` per entry (copy the files in
 `templates/profile/experience/_template/`), and put the contacts into `[person]`.
 
@@ -53,7 +58,8 @@ mid, senior, lead) and how many steps above their highest they still want to see
 (`level_stretch`); towns, work modes, most office days a week, relocation; minimum salary and
 currency; countries where they may work without a visa, and whether they need sponsorship; phrases
 that rule a job out (`hard_no`). Explain `apply_min` and `stretch_min` (defaults 70 and 45) and keep
-the defaults unless they want otherwise. Show the `[search]` and `[scoring]` tables, then write them.
+the defaults unless they want otherwise. Show the `[search]` and `[scoring]` tables, then write them,
+replacing every `YOUR ...` placeholder with the person's answer.
 
 **entry PREFIX**: the interview for one entry.
 1. Ask the person to tell, in their own words, what this job or project was and what they did.
@@ -94,7 +100,8 @@ the defaults unless they want otherwise. Show the `[search]` and `[scoring]` tab
      tool only read about, each number nobody measured; each says what is true instead.
    A CV bullet often splits into a true fact and a Do not say item: write both.
 6. Show the draft. After confirmation write `knowledge.md` and `bullets.md`, fill the `Facts` column
-   of `interview.md`, and run `python3 scripts/pipeline.py check-profile`. Fix any error it reports.
+   of `interview.md`, and run `python3 scripts/pipeline.py check-profile`. Fix any error it reports,
+   except template search placeholders (see the hard rules).
 7. Offer the audit.
 
 **audit PREFIX**: start the `profile-auditor` agent with `profile/source/cv_original.md` and the

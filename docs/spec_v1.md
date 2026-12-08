@@ -160,6 +160,15 @@ bullets = "experience/harbourline/bullets.md"
 
 Only `person` holds contacts; v1 agents do not need them and are not given them. The Scorer reads `person.location` alone, to judge "based in or near" requirements. `level_stretch` (default 1), `max_office_days` (5), `relocate` (false) and `[scoring.weights]` (the values above) are optional: `profile_store.py` fills in the defaults, so code always finds them.
 
+**Template placeholders.** The template (`templates/profile/profile.example.toml`) holds placeholders in
+capitals where a value is the person's own choice: `target_roles = ["YOUR TARGET ROLE"]`,
+`locations = ["YOUR TOWN", "remote"]`, `right_to_work = ["YOUR COUNTRY"]`. A search setting still holding
+one (or the older template's "Your City") is an error, so `/vacancy` stops at `check-profile` rather
+than gate on a value nobody chose. Placeholders that change no verdict (`[person]` name, email and
+location, the example entry `EX`) are warnings. Neutral defaults ("no restriction": `max_office_days = 5`,
+`min_salary = 0`, `hard_no = []`) are not placeholders. A real value that equals an example, such as
+"data engineer", is never flagged (issue #8).
+
 ### 5.3 `knowledge.md`
 
 ```markdown

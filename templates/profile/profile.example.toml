@@ -2,6 +2,8 @@
 #
 # Copy the whole templates/profile/ folder to profile/ (ignored by git), rename this file to
 # profile.toml and fill it in there.
+# Values in capitals (YOUR ...) are placeholders: check-profile stops until you replace them, so the
+# pipeline never runs on settings you did not choose. examples/alex/profile.toml is a filled-in example.
 # Never commit real data to a public repository: see "Privacy" in README.md.
 # Paths are relative to the folder this file is in.
 
@@ -12,22 +14,22 @@ schema_version = 1
 name = "Your Name"
 email = "you@example.com"
 phone = ""
-location = "City, Country"
+location = "YOUR TOWN, YOUR COUNTRY"
 links = []
 
 # What you are looking for. The Match Scorer checks each vacancy against these.
 [search]
-target_roles = ["data engineer"]
+target_roles = ["YOUR TARGET ROLE"]     # e.g. "data engineer", "analytics engineer"
 levels = ["entry", "junior"]           # the levels you apply for: entry | junior | mid | senior | lead
 level_stretch = 1                       # steps above your highest level that still reach the Scorer;
                                         # a vacancy further above stops at the level gate
-locations = ["Your City", "remote"]
+locations = ["YOUR TOWN", "remote"]
 work_modes = ["remote", "hybrid", "onsite"]
 max_office_days = 5                     # most office days a week you accept
 relocate = false                        # true: an office outside your locations does not stop a vacancy
 min_salary = 0                          # yearly, in salary_currency; 0 = no minimum
 salary_currency = "GBP"
-right_to_work = ["UK"]                  # countries where you may work without sponsorship
+right_to_work = ["YOUR COUNTRY"]        # countries where you may work without sponsorship
 needs_sponsorship = false
 hard_no = []                            # phrases that rule a vacancy out, e.g. "unpaid"
 
