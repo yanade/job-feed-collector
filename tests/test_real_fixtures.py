@@ -171,6 +171,23 @@ def test_reed_details_salary_passes_the_salary_rule():
     assert RULES.salary_range(salary) is not None, salary
 
 
+def test_adzuna_search():
+    rows = fixture("adzuna_search")["body"]["results"]
+    q = {"id": "A2", "query": "data engineer", "where": "UK", "places": []}
+    fetch = replay("adzuna_search")
+    out = adzuna.adzuna(fetch, q, "ID", "KEY", 14)
+    check_records(out, "adzuna")
+    assert len(out) == len(rows) and len(fetch.calls) == 1, "one page under 50 rows: no second request"
+    for v, j in zip(out, rows):
+        # our own link, never redirect_url: that one carries the app_id
+        assert v["link"] == f"https://www.adzuna.co.uk/jobs/details/{j['id']}"
+        assert v["posted"] == j["created"][:10] and v["company"] == j["company"]["display_name"]
+        estimated = j.get("salary_is_predicted") in (1, "1")
+        assert v["salary"].endswith("(estimated by Adzuna)") == (estimated and bool(v["salary"])), v["salary"]
+        assert v["contract"] == (j.get("contract_type") or "")
+    assert any(j.get("salary_is_predicted") == "1" for j in rows), "the fixture keeps an estimated salary"
+
+
 def test_adzuna_empty_reply():
     """What Adzuna sends when an exact phrase finds nothing: no error, no vacancies."""
     q = {"id": "A2", "query": "junior data engineer", "where": "UK", "places": []}

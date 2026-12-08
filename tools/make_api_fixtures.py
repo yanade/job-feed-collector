@@ -14,7 +14,8 @@ markup. What is changed:
   - company names and board slugs become fictional ones, the same everywhere in the fixture
     (your employer list and searches stay private);
   - job IDs become fake ones, in their own format, also inside URLs: no fixture leads to a real posting;
-  - search words in URLs become the demo search;
+  - search words in URLs become the demo search; Adzuna's job links lose their tracking tokens;
+    coordinates are rounded to one decimal;
   - descriptions and other free text keep their markup, entities, numbers and a few domain words;
     every other word becomes a filler word. Emails, phone numbers and links in text are replaced.
 Check the output by eye before committing it: the tool cannot know every name.
@@ -221,6 +222,8 @@ class Anonymiser:
             return self.fake_id(o)
         if isinstance(o, str):
             return self.string(key, o)
+        if key in ("latitude", "longitude") and isinstance(o, float):
+            return round(o, 1)
         return o
 
 
@@ -231,6 +234,8 @@ def is_identifier(parent, key):
 
 def url(s):
     u = urllib.parse.urlsplit(s)
+    if u.netloc.endswith("adzuna.co.uk"):   # its job links carry tracking tokens tied to the account
+        return urllib.parse.urlunsplit(u._replace(query=""))
     q = [(k, QUERY_DEMO.get(k, v)) for k, v in urllib.parse.parse_qsl(u.query, keep_blank_values=True)
          if k not in ("app_id", "app_key") and not k.startswith("utm_")]
     return urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode(q)))

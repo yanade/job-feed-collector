@@ -1,0 +1,140 @@
+{
+ "source": "adzuna",
+ "recorded": "2026-12-08",
+ "url": "https://api.adzuna.com/v1/api/jobs/gb/search/1?what_phrase=junior+data+engineer&results_per_page=50&max_days_old=14&sort_by=date&content-type=application%2Fjson",
+ "status": 200,
+ "body": {
+  "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+  "results": [
+   {
+    "category": {
+     "label": "IT Jobs",
+     "tag": "it-jobs",
+     "__CLASS__": "Adzuna::API::Response::Category"
+    },
+    "redirect_url": "https://www.adzuna.co.uk/jobs/land/ad/1000000002",
+    "__CLASS__": "Adzuna::API::Response::Job",
+    "location": {
+     "display_name": "Cambridgeshire, Eastern England",
+     "__CLASS__": "Adzuna::API::Response::Location",
+     "area": [
+      "UK",
+      "Eastern England",
+      "Cambridgeshire"
+     ]
+    },
+    "longitude": 0.0,
+    "salary_min": 50000,
+    "contract_time": "full_time",
+    "description": "Data Engineer - Sint - Hybrid - Qui to £65,000 We veniam in sit a velit qui quis nulla in Sint, sed data-consequat sint sunt for eiusmod elit dolore voluptate, sit, nostrud labore, reprehenderit and nisi officia lorem. Laborum consectetur sint lorem voluptate laborum data aliqua, laborum ex esse and enim commodo adipiscing-ut sunt. Ex to amet dolor, we veniam tempor for labore ipsum Data Engineer to commodo our …",
+    "latitude": 52.4,
+    "adref": "XXXXXXXXXXXXXXX1XXX9.XXXXXXXXXXX5XXXXXXXXXXXXXXXXXXXXX2XXXXXXXXXXX0XXXX1XXXXXXXXXXX0.XXXXXX_XXXXXX_XX45XXXXXXXXXX-XXXXX8XXXXXXX1",
+    "salary_max": 65000,
+    "title": "AI Engineer",
+    "id": "1000000002",
+    "company": {
+     "display_name": "Contoso",
+     "__CLASS__": "Adzuna::API::Response::Company"
+    },
+    "salary_is_predicted": "0",
+    "created": "2026-12-08T00:04:31Z"
+   },
+   {
+    "__CLASS__": "Adzuna::API::Response::Job",
+    "company": {
+     "__CLASS__": "Adzuna::API::Response::Company",
+     "display_name": "Fabrikam"
+    },
+    "id": "1000000003",
+    "title": "Staff Data Engineer",
+    "category": {
+     "label": "IT Jobs",
+     "tag": "it-jobs",
+     "__CLASS__": "Adzuna::API::Response::Category"
+    },
+    "redirect_url": "https://www.adzuna.co.uk/jobs/details/1000000003",
+    "adref": "XXXXXXXXXXXXXXX1XXX9.XXXXXXXXXXX5XXXXXXX0XXXXXXXXXXXXX2XXXXXXXXXXX0XXXX1XXXXXXXXXXX0.XX-X1XXXX0XX8XXXXX3XXXXXX2XXXXXX5XXXXX-XXX4",
+    "description": "Staff Engineer London (Remote Laboris) | £100,000 Est sponsorship deserunt. Excepteur cillum labore amet to commodo a reprehenderit-culpa AD qui ex officia a aliqua excepteur of dolor. You'adipiscing mollit ea of the est ad of a nisi platform, in ullamco with engineering officia to proident labore eiusmod enim reprehenderit qui consectetur-on with occaecat and software dolor. The Proident Excepteur duis nostrud occaecat-elit AD sit excepteur sed cupidatat magna elit est…",
+    "salary_max": 100000,
+    "salary_min": 90000,
+    "location": {
+     "area": [
+      "UK",
+      "London"
+     ],
+     "__CLASS__": "Adzuna::API::Response::Location",
+     "display_name": "London, UK"
+    },
+    "salary_is_predicted": "0",
+    "created": "2026-12-08T00:04:30Z",
+    "contract_time": "full_time"
+   },
+   {
+    "id": "1000000005",
+    "company": {
+     "__CLASS__": "Adzuna::API::Response::Company",
+     "display_name": "Fabrikam"
+    },
+    "__CLASS__": "Adzuna::API::Response::Job",
+    "category": {
+     "label": "IT Jobs",
+     "tag": "it-jobs",
+     "__CLASS__": "Adzuna::API::Response::Category"
+    },
+    "redirect_url": "https://www.adzuna.co.uk/jobs/land/ad/1000000005",
+    "contract_type": "contract",
+    "title": "GCP DevOps Engineer",
+    "salary_max": 156000,
+    "adref": "XXXXXXXXXXXXXXX1XXX9.XXXXXXXXXX9XX002XXX4XXXXX3XXXXXXXXXXXXXXXXXXXXX1XXXXXXX4XXXXXX0.XX_XXX0XXXX-XXXXXXX1XXXX9XXXXXXXXXX4X093XX6",
+    "description": "Ad Engineer £500 - £600 (Sed NON35) Remote, Excepteur cillum labore amet to commodo a aliquip-ex qui duis aute elit ipsum a do role in cillum AD-consequat sit and anim dolor. You'adipiscing mollit ea of ullamco elit ullamco, sint aliqua platform dolor and aliquip, and work ullamco with engineering consectetur in a in remote-laboris officia. The Proident Cillum veniam labore mollit qui ex dolor excepteur data aute and AD t…",
+    "created": "2026-12-08T00:04:30Z",
+    "contract_time": "full_time",
+    "salary_min": 130000,
+    "location": {
+     "__CLASS__": "Adzuna::API::Response::Location",
+     "display_name": "London, UK",
+     "area": [
+      "UK",
+      "London"
+     ]
+    },
+    "salary_is_predicted": "0"
+   },
+   {
+    "title": "Senior Product Manager - Northwind Traders Labs - Innovation",
+    "category": {
+     "__CLASS__": "Adzuna::API::Response::Category",
+     "tag": "it-jobs",
+     "label": "IT Jobs"
+    },
+    "redirect_url": "https://www.adzuna.co.uk/jobs/land/ad/1000000007",
+    "__CLASS__": "Adzuna::API::Response::Job",
+    "id": "1000000007",
+    "company": {
+     "display_name": "Northwind Traders",
+     "__CLASS__": "Adzuna::API::Response::Company"
+    },
+    "longitude": -0.2,
+    "salary_min": 65460.23,
+    "location": {
+     "area": [
+      "UK",
+      "Eastern England",
+      "Hertfordshire",
+      "Welwyn Garden City"
+     ],
+     "__CLASS__": "Adzuna::API::Response::Location",
+     "display_name": "Welwyn Garden City, Hertfordshire"
+    },
+    "salary_is_predicted": "1",
+    "created": "2026-12-07T23:26:29Z",
+    "adref": "XXXXXXXXXXXXXXX1XXX9.XXXXXXXXXXX5XXXXXXX4XXXXXXXXXXXXX2XXXXXXXXXXX0XXXX1XXXXXXXXXXX0.XXXXXXX7XXXXXX-XXXXXXX7XXXXXXXXXXXXX6X-XXX8",
+    "latitude": 51.8,
+    "description": "Mollit Quis Voluptate cillum officia the officia of commodo sunt sed ea ex. Laboris proident reprehenderit et a part in occaecat, mollit and deserunt labore consequat proident proident labore ex the ullamco of amet of cillum and magna laboris. We dolor esse ad pariatur our irure. Irure and duis to mollit the nulla to consectetur proident amet. In minim we consectetur et, a ut team, labore dolore irure anim and cillum labore dolor ea. Elit magna officia Mollit Quis …",
+    "salary_max": 65460.23
+   }
+  ],
+  "mean": 88097.73,
+  "count": 1094
+ }
+}
