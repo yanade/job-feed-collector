@@ -41,7 +41,7 @@ FILLER = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod
 # words the collector or a reader of the tests cares about: kept as they are
 DOMAIN = set("""junior graduate entry level senior lead principal staff head mid trainee apprentice intern internship
 remote hybrid onsite office days week weeks month months year years per annum day hour salary bonus equity
-permanent contract temporary full part time fulltime parttime uk london manchester bristol leeds edinburgh
+permanent contract temporary full part time fulltime parttime stack front back end frontend backend uk london manchester bristol leeds edinburgh
 data engineer engineering developer software analyst analytics scientist platform pipeline pipelines sql python
 dbt airflow spark kafka aws azure gcp snowflake databricks etl elt warehouse javascript typescript react node java
 experience required essential desirable skills role team visa sponsorship right work and or the of to in a with
@@ -64,7 +64,8 @@ KEEP_KEYS = {"title", "jobTitle", "text", "name", "location", "locationName", "d
              "employment_type", "department", "team", "city", "country", "fullLocation", "compensationType",
              "interval", "language", "@type", "@context", "industry", "area", "label", "category", "__CLASS__",
              "_company", "_location", "company_name", "employerName"}
-ID_KEYS = {"id", "jobId", "internal_job_id", "shortcode", "code", "requisition_id", "adref", "parent_id"}
+ID_KEYS = {"id", "jobId", "internal_job_id", "shortcode", "code", "requisition_id", "adref", "parent_id",
+           "employerId", "employerProfileId"}
 COMPANY_PATHS = {   # where each source names the employer
     "reed": [("results", "*", "employerName"), ("employerName",)],
     "adzuna": [("results", "*", "company", "display_name")],
@@ -287,6 +288,9 @@ def best_recordings(folder):
         except json.JSONDecodeError:
             continue
         size = len(body.get(LIST_KEY.get(kind, ""), []) or []) if isinstance(body, dict) else len(body)
+        if kind == "reed_details":   # the fields the collector reads: the employer's own link, a salary
+            ext = body.get("externalUrl") or ""
+            size = 2 * bool(ext and "reed.co.uk" not in ext) + bool(body.get("salary"))
         size = size or len(r["body"]) / 1e9
         if kind not in best or size > best[kind][0]:
             best[kind] = (size, src, r, body)

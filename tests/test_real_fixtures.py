@@ -15,7 +15,7 @@ import pytest
 import collect_api as A
 import output_check as O
 from conftest import REPO
-from sources import ats, dataengineeringjobs as DEJOBS
+from sources import adzuna, ats, dataengineeringjobs as DEJOBS, reed
 from sources.common import get_json
 
 FIXTURES = REPO / "tests" / "fixtures" / "api"
@@ -135,6 +135,46 @@ def test_dataengineeringjobs_feed():
                                for v in with_salary), [v["salary"] for v in with_salary]
     assert all(DATE.match(v["expires"]) for v in out), "validThrough is always given"
     assert all(v["contract"] for v in out) and all(v["description"] for v in out)
+
+
+def test_reed_search():
+    rows = fixture("reed_search")["body"]["results"]
+    q = {"id": "A1", "query": "data engineer", "where": "UK", "places": []}
+    out = reed.reed(replay("reed_search"), q, "KEY", 14)
+    check_records(out, "reed")
+    assert len(out) == len(rows), "one page under 100 rows: no second request"
+    for v, j in zip(out, rows):
+        assert v["posted"] == "-".join(reversed(j["date"].split("/"))), (v["posted"], j["date"])   # 27/11/2026
+        assert v["expires"] == "-".join(reversed(j["expirationDate"].split("/")))
+        lo, hi = j.get("minimumSalary"), j.get("maximumSalary")   # floats: 35000.0
+        assert v["salary"] == ("-".join(str(int(x)) for x in (lo, hi) if x)), (v["salary"], lo, hi)
+        assert v["link"] == j["jobUrl"] and v["location"]
+    assert any(v["salary"] for v in out) and any(not v["salary"] for v in out), "both shapes kept"
+
+
+def test_reed_details():
+    body = fixture("reed_details")["body"]
+    key = "reed:" + fixture("reed_details")["url"].rsplit("/", 1)[1]
+    d = reed.reed_details(replay("reed_details"), key, "KEY")
+    assert d["description"] and "<" not in d["description"], d["description"][:80]
+    assert d["location"] == body["locationName"] and d["salary"] == body["salary"]
+    assert d["expires"] == "-".join(reversed(body["expirationDate"].split("/")))
+    assert d["contract"] == "Permanent, full time", d["contract"]
+    # the employer's own link only when it is not Reed's: this one is Reed's, as in all 70 recorded
+    assert ("employer_link" in d) == ("reed.co.uk" not in (body.get("externalUrl") or "reed.co.uk")), d
+
+
+def test_reed_details_salary_passes_the_salary_rule():
+    """The salary text Reed's details give is one salary_range reads."""
+    import vacancy_rules as RULES
+    salary = fixture("reed_details")["body"]["salary"]
+    assert RULES.salary_range(salary) is not None, salary
+
+
+def test_adzuna_empty_reply():
+    """What Adzuna sends when an exact phrase finds nothing: no error, no vacancies."""
+    q = {"id": "A2", "query": "junior data engineer", "where": "UK", "places": []}
+    assert adzuna.adzuna(replay("adzuna_search_empty"), q, "ID", "KEY", 14) == []
 
 
 # ---------------------------------------------------------------- a whole collection, replayed
