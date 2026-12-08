@@ -311,14 +311,14 @@ Does `/profile` turn a CV into a truthful profile, or does it keep the CV's over
 an invented candidate whose truth you know, and you read what the interview produced.
 
 ```bash
-python3 evals/synthetic.py run c1 --entry WH
+python3 evals/synthetic.py run c1 --entry WH,PJ
 ```
 
 - **The case** (`examples/synthetic/c1/`): `traps.md`, written by you: CV phrases larger than the truth
   and what the profile should end up with. `truth.md` and `cv.md` are written by an LLM from it and read by you
   before any run. Everything there is invented. See [examples/synthetic/README.md](examples/synthetic/README.md).
 - **The run.** Two headless Claude Code sessions (`claude -p`) talk through the script. The interviewer
-  runs the real `/profile import`, `entry` and `audit` in a throwaway copy of the last commit that holds
+  runs the real `/profile import` once, then `entry` and `audit` for each entry given, in a throwaway copy of the last commit that holds
   only `.claude`, `docs`, `pipeline`, `scripts` and `templates`. It cannot read the truth, and its tools
   are limited so that it reads only that copy and writes only the copy's `profile/` and `work/`. Your own
   `profile/`, `work/`, `data/` and `settings/` are never read or written. The candidate has no tools: it
@@ -328,8 +328,9 @@ python3 evals/synthetic.py run c1 --entry WH
   (commit, models, turns, cost). Nothing is checked by code: read the profile next to `truth.md`, mark each
   trap caught, dropped or leaked, and note it in `examples/synthetic/RESULTS.md`.
 
-It needs `claude` logged in and costs tokens on your Claude plan. A one-entry run of a tiny case cost about
-$0.65 with a small interviewer model (the cost `claude -p` reports). It is not part of CI. Its own code is
+It needs `claude` logged in and costs tokens on your Claude plan. A run of case c1 on two entries, with sonnet
+as interviewer and candidate, came to about $6.50 by the cost `claude -p` reports; choose the interviewer
+with `--model`. It is not part of CI. Its own code is
 tested in `tests/test_synthetic.py`, with a fake `claude`. A few candidates give findings, not statistics,
 and an AI playing a candidate is more coherent than a real person.
 

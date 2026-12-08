@@ -1,11 +1,12 @@
 """Interview a synthetic candidate with the real /profile command, in a throwaway copy of the repository.
 
-  python3 evals/synthetic.py run CASE --entry PREFIX [--model M] [--candidate-model M] [--max-turns N] [--keep]
+  python3 evals/synthetic.py run CASE --entry PREFIX[,PREFIX...] [--model M] [--candidate-model M] [--max-turns N] [--keep]
 
 CASE is a folder in examples/synthetic/ with truth.md (the hidden truth) and cv.md (the CV the
 candidate brings). Two headless Claude Code sessions (`claude -p`) talk through this script:
 
-- the interviewer runs `/profile import`, `/profile entry PREFIX` and `/profile audit PREFIX` in a copy
+- the interviewer runs `/profile import` once, then `/profile entry PREFIX` and `/profile audit PREFIX`
+  for each entry given, in one conversation, in a copy
   of the committed code (git archive of .claude, docs, pipeline, scripts, templates: no examples/, so
   no truth and no demo profile), with tools limited so it can read only that copy and write only its
   profile/ and work/;
@@ -186,30 +187,41 @@ def forget(folders, home=None):
 
 # ---- one run
 
-def transcript_md(case, entry, lines):
-    out = [f"# Interview transcript: {case}, entry {entry} (synthetic)", ""]
+def transcript_md(case, entries, lines):
+    out = [f"# Interview transcript: {case}, entries {', '.join(entries)} (synthetic)", ""]
     for who, text in lines:
         out += [f"## {who}", "", text.strip(), ""]
     return "\n".join(out)
 
 
-def run(case, entry, model=None, candidate_model="sonnet", max_turns=15, keep=False,
+def steps_for(entries):
+    """One import, then each entry and its audit, as a person would go through /profile."""
+    steps = ["/profile import"]
+    for e in entries:
+        steps += [f"/profile entry {e}", f"/profile audit {e}"]
+    return steps
+
+
+def run(case, entries, model=None, candidate_model="sonnet", max_turns=15, keep=False,
         runner=subprocess.run, repo=REPO, cases=CASES, runs=RUNS, home=None):
-    """Interview the synthetic candidate CASE on one entry. Returns the run folder."""
-    if not re.fullmatch(r"[A-Z]{2,4}", entry):
-        raise Failed([f"entry {entry!r}: an ID prefix, 2-4 capital letters"])
+    """Interview the synthetic candidate CASE on the entries ("WH,PJ" or a list). Returns the run folder."""
+    if isinstance(entries, str):
+        entries = [e.strip() for e in entries.split(",") if e.strip()]
+    bad = [e for e in entries if not re.fullmatch(r"[A-Z]{2,4}", e)]
+    if not entries or bad or len(set(entries)) != len(entries):
+        raise Failed([f"entries {entries!r}: ID prefixes of 2-4 capital letters, each once"])
     case_dir = cases / case
     prompt = candidate_prompt(case_dir)
     commit = commit_of(repo)
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M")
-    out = runs / f"{stamp}-{case}-{entry}-{commit}"
+    out = runs / f"{stamp}-{case}-{'-'.join(entries)}-{commit}"
     out.mkdir(parents=True)
 
     tmp = Path(tempfile.mkdtemp(prefix="synthetic-")).resolve()
     copy, alone = tmp / "copy", tmp / "candidate"
     alone.mkdir()
     lines = []
-    meta = {"case": case, "entry": entry, "commit": commit, "uncommitted_not_tested": uncommitted(repo),
+    meta = {"case": case, "entries": entries, "commit": commit, "uncommitted_not_tested": uncommitted(repo),
             "interviewer_model": model or "default", "candidate_model": candidate_model,
             "max_turns": max_turns, "started": datetime.now().isoformat(timespec="seconds")}
     interviewer = candidate = None
@@ -221,7 +233,7 @@ def run(case, entry, model=None, candidate_model="sonnet", max_turns=15, keep=Fa
         interviewer = Session(copy, INTERVIEWER_FLAGS, model, runner)
         candidate = Session(alone, CANDIDATE_FLAGS + ["--system-prompt-file", str(tmp / "candidate_prompt.md")],
                             candidate_model, runner)
-        steps = ["/profile import", f"/profile entry {entry}", f"/profile audit {entry}"]
+        steps = steps_for(entries)
         meta["turns"], meta["cut_off"] = interview(steps, interviewer, candidate, max_turns,
                                                    lambda who, text: lines.append((who, text)))
     except Failed as e:
@@ -229,7 +241,7 @@ def run(case, entry, model=None, candidate_model="sonnet", max_turns=15, keep=Fa
     finally:
         meta["cost_usd"] = {"interviewer": round(interviewer.cost, 4) if interviewer else 0,
                             "candidate": round(candidate.cost, 4) if candidate else 0}
-        (out / "transcript.md").write_text(transcript_md(case, entry, lines))
+        (out / "transcript.md").write_text(transcript_md(case, entries, lines))
         if (copy / "profile").exists():
             shutil.copytree(copy / "profile", out / "profile")
         (out / "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
@@ -242,9 +254,9 @@ def run(case, entry, model=None, candidate_model="sonnet", max_turns=15, keep=Fa
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="interview one synthetic candidate on one entry")
+    r = sub.add_parser("run", help="interview one synthetic candidate on some of its entries")
     r.add_argument("case")
-    r.add_argument("--entry", required=True)
+    r.add_argument("--entry", required=True, help="entry prefixes, comma-separated: WH or WH,PJ")
     r.add_argument("--model", help="the interviewer's model (default: your Claude Code default)")
     r.add_argument("--candidate-model", default="sonnet")
     r.add_argument("--max-turns", type=int, default=15)

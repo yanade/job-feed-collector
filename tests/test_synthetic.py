@@ -207,7 +207,7 @@ def test_a_run_saves_transcript_profile_and_meta_and_cleans_up(tmp_path, case):
     assert meta["turns"] == {"/profile import": 2, "/profile entry WH": 1, "/profile audit WH": 1}
     assert meta["cut_off"] == [] and "error" not in meta
     assert meta["cost_usd"] == {"interviewer": 0.04, "candidate": 0.04}
-    assert json.loads((out / "meta.json").read_text())["entry"] == "WH"
+    assert json.loads((out / "meta.json").read_text())["entries"] == ["WH"]
     text = (out / "transcript.md").read_text()
     assert "(synthetic)" in text and "/profile audit WH" in text and "Where is your CV?" in text
     assert (out / "profile" / "profile.toml").exists()
@@ -249,6 +249,22 @@ def test_an_error_still_saves_what_there_is(tmp_path, case):
     assert calls == ["copy", "candidate"]
 
 
-def test_a_bad_entry_prefix_is_refused(tmp_path, case):
+@pytest.mark.parametrize("entries", ["wh", "", "WH,WH", "WH,P"])
+def test_bad_entry_prefixes_are_refused(tmp_path, case, entries):
     with pytest.raises(SY.Failed):
-        SY.run("c1", "wh", runner=None, cases=case.parent, runs=tmp_path / "runs")
+        SY.run("c1", entries, runner=None, cases=case.parent, runs=tmp_path / "runs")
+
+
+def test_one_import_then_each_entry_with_its_audit():
+    assert SY.steps_for(["WH", "PJ"]) == ["/profile import", "/profile entry WH", "/profile audit WH",
+                                          "/profile entry PJ", "/profile audit PJ"]
+
+
+def test_a_run_over_two_entries_is_one_conversation(tmp_path, case):
+    fake = FakeClaude(interviewer=["Saved entries."] + ["Done, next?"] * 4, candidate=[SY.DONE] * 5)
+    out, meta = SY.run("c1", "WH,PJ", runner=fake, cases=case.parent, runs=tmp_path / "runs",
+                       home=tmp_path / "h")
+    assert meta["entries"] == ["WH", "PJ"] and out.name.split("-c1-")[1].startswith("WH-PJ-")
+    assert list(meta["turns"]) == SY.steps_for(["WH", "PJ"])
+    interviewer_ids = {c[1][c[1].index("--resume") + 1] for c in fake.calls[2:] if c[0] == "copy"}
+    assert len(interviewer_ids) == 1

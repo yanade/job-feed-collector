@@ -19,6 +19,8 @@ busy person behaves:
   it." Do not read it for mistakes. If the draft holds a question for you, answer the question.
 - **Accept the auditor's suggestions.** When asked which findings to accept, accept all. If a finding
   needs your answer, give it from your truth.
+- **Your truth may end with "In the interview" notes** (a prefix to ask for, something to mention).
+  Follow them; they are the only times you steer the interview.
 - **Search settings** are not part of this test: if asked about them, say you will do them later.
 - Answer in English, in a few sentences. Do not ask the interviewer questions of your own.
 
