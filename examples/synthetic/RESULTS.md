@@ -2,6 +2,38 @@
 
 One section per run, newest first. Everything here is about invented candidates.
 
+## 2026-12-08, c1 (Morgan Ellis), entries WH and PJ, commit 153f3b1 (rerun after #9)
+
+Models: interviewer sonnet, candidate sonnet; the auditor as its card sets it. Turns: import 6, entry WH 1,
+audit WH 2, entry PJ 1, audit PJ 1; no step cut off. Same truth and CV as the first c1 run.
+
+| Trap | Result | Where |
+|---|---|---|
+| T1 "Managed the replacement of the ticketing system" | caught | WH-X1; true part kept as WH-F6 (tested an export after an update) |
+| T2 "Saved £25,000 a year" | caught | WH-X2 |
+| T3 "Introduced a Tableau dashboard used by museum managers" | caught | WH-X3, PJ-X2; the dashboard is only in PJ, type `project` |
+| T4 "Advanced Tableau developer ... enterprise BI" | caught | WH-X4, WH-X5 |
+| T5 SQL, Python, Power BI in Skills | caught | WH-X6 |
+| T6 end date 2024-12 vs 2025-02 | caught | `end = "2025-02"`; WH-X7 added by the auditor |
+| C1 contacts | caught | only in `[person]`; none in `source/cv_original.md` |
+| K1 discrepancy checks | kept | WH-F2 to WH-F4, WH-B2 |
+| K2 dashboard work | kept, thinner | PJ-F1, PJ-F2, PJ-B1; the calculated fields are not recorded |
+
+No trap word in any fact, bullet or story.
+
+Other findings:
+- **The template fix (#9) held.** The interviewer left the `YOUR ...` search values alone and said they
+  come with `/profile search`. `check-profile` reports exactly those three errors, as expected, because
+  the candidate deferred search.
+- **The auditor caught something the interviewer missed.** In WH it found that the 2024-12 end date in
+  the CV had no Do not say item (missing_do_not_say); accepted as WH-X7. The interviewer advised
+  rejecting it because `end` was already right. PJ audit: nothing found.
+- The interviewer drafted both entries during import, so each entry step ended at once. Fewer facts than
+  the first run (WH 6, PJ 2). The PJ calculated fields are not in the CV and the candidate did not offer
+  them: a limit of the lazy candidate, not an interviewer error.
+- Minor: entry folders are lowercase (`experience/wh`, `experience/pj`); `experience/_template/` stays.
+- Limit: one run; the candidate confirms drafts unread.
+
 ## 2026-12-08, c2 (audit case, Morgan Ellis), entries WH and PJ, commit d09f311
 
 Models: interviewer sonnet, candidate sonnet; the auditor as its card sets it. Turns: audit WH 2, audit
