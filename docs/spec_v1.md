@@ -493,6 +493,9 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
    right to work are compared with `search` by `logistics()` (§8a), each field `compatible`, `conflict`
    or `unknown`. An LLM does not do what code can compute, and an advert that says nothing is shown as
    unknown, not as compatible.
+15. **The interview drafts first and asks only blocking questions** (§16.6): a missing detail is
+   written around, not asked about; only what decides whether a claim is true is asked. Truth is
+   protected by the drafting rules, Do not say and the auditor, not by the number of questions.
 
 ## 16. Profile interview
 
@@ -514,7 +517,7 @@ asks only about what is missing.
 
 | Principle | What it means here |
 |---|---|
-| Nothing invented | Every fact comes from the CV or from the person's own words. What is missing stays an open question, never a guess |
+| Draft first, ask only when necessary, never invent | Every fact comes from the CV or from the person's own words. A missing detail is not a guess and not a question: the claim is written in its weaker true form. Only a question without which a claim cannot be worded truthfully is asked (§16.6) |
 | The person confirms | Drafts are shown before anything is written. A fact the person did not confirm is not written |
 | One entry at a time | One job, project or course per interview round. It can stop and resume another day |
 | Every fact has a source | A sources table per entry records where each fact came from (§16.5) |
@@ -531,7 +534,7 @@ asks only about what is missing.
                  ──> the person confirms the list ──> profile.toml [[experience]] blocks
   2. search:     questions for [search]: roles, levels, level_stretch, places, office days,
                  relocate, salary, right to work, sponsorship, hard_no ──> profile.toml
-  3. per entry:  free story ──> questions on what is missing (§16.6) ──> interview.md
+  3. per entry:  free story ──> draft ──> blocking questions only (§16.6) ──> interview.md
                  ──> draft facts, bullets, Do not say ──> the person confirms or edits
                  ──> knowledge.md, bullets.md
   4. audit:      [profile-auditor] reads source, interview.md and drafts ──> audit.json
@@ -561,7 +564,7 @@ profile/
   profile.toml
   source/cv_original.md          # the CV as pasted, contacts removed
   experience/<entry>/
-    interview.md                 # sources table and open questions
+    interview.md                 # sources table, open (blocking) questions, questions for later
     knowledge.md                 # story + facts (format unchanged)
     bullets.md                   # bullets + Do not say (format unchanged)
     audit.json                   # the auditor's findings and the person's answers
@@ -580,17 +583,41 @@ profile/
 
 ## Open questions
 
+- Did the alerting run for the depots in production, or only in a trial?
+
+## Could ask later
+
 - Who uses the weekly reports, and how often?
 ```
 
 - `Source`: `CV` (the source CV), `P` (the person said it in the interview), or both.
 - `Facts`: the fact and Do not say IDs the row backs.
-- An open question is a line under `## Open questions`; answering it moves it into the table.
+- An open question is a line under `## Open questions`: a blocking question (§16.6). The claim it
+  blocks stays out, or in its weaker true form, until it is answered; answering moves it into the
+  table. Open questions are warnings.
+- A line under `## Could ask later` is a detail that would only strengthen a claim (a number, team
+  size, a link). It is never a warning and never holds the profile up.
 
 ### 16.6 Interview
 
-The person first tells the story of the entry in their own words. The interviewer then asks only
-about what is still missing from this list:
+The person first tells the story of the entry in their own words. The interviewer drafts from the
+story and the CV, then asks only **blocking** questions: those without which a claim cannot be
+worded truthfully. At most three at a time, usually one or two rounds per entry.
+
+| Blocking: asked now | Not blocking: not asked, the claim is written without it |
+|---|---|
+| The kind of experience (work, personal project, course) when the wording depends on it ("production", "commercial") | Numbers and scale, team size, users |
+| Their own part when the CV says "led", "owned", "managed", "designed", or a team result reads as theirs | Exact frequency, when a neutral word fits |
+| A contradiction between the CV and the story, or within the CV | Proof links, tool versions |
+| A CV claim with nothing behind it that the person wants to keep (skills-list items grouped into one question) | The result, when the action stands on its own |
+| A missing title or dates | |
+
+Non-blocking details go under `## Could ask later` only when they would clearly strengthen a bullet
+the person is likely to use; if the person volunteers them, they are used. The reason: on real CVs an
+interviewer that asked about every gap turned the profile into a questionnaire the person could not
+finish. A finished, truthful profile is worth more than a complete one.
+
+What a good story covers (a guide for the interviewer, not a checklist of questions):
 
 1. Title, organisation, dates (YYYY-MM), place and work mode; contract or permanent.
 2. Context: what the product or team did, for whom, how big (users, data, traffic, team size).
@@ -604,9 +631,10 @@ about what is still missing from this list:
 
 Also:
 
-- **Every CV line about this entry** is traced. Each claim becomes a fact, a Do not say item, or a
-  question. A summary or skills-list claim with no entry behind it is asked about ("where did you use
-  Docker?"). If there is no answer, it stays out.
+- **Every CV line about this entry** is traced. Each claim becomes a fact, a Do not say item, a
+  blocking question, or nothing (the person does not want to keep it). Skills-list claims with no
+  entry behind them are asked about together, in one question ("where did you use Docker,
+  Kubernetes and Go?"). If there is no answer, they stay out.
 - **Contradictions** in the CV are asked about before any fact is written.
 - **No leading questions with numbers in them.** Ask "how many users?", never "about 100 users?".
 - The interview is held in the person's language. Profile text is written in English (§15,
@@ -614,11 +642,15 @@ Also:
 
 ### 16.7 Drafting rules
 
-- One fact = one checkable statement: a number, a name or a result. Vague words ("high traffic",
-  "various organisations") go to the story, or become a question.
+- One fact = one checkable statement: what the person did, with a number, a name or a result when
+  there is one. A fact without a number is fine. Vague words that a reader would take as more
+  ("high traffic", "various organisations") go to the story, or the fact keeps only what is known.
 - Facts say what the person did; team work is written as "the team ...".
 - Daily and occasional use are kept apart ("used C# now and then").
-- A bullet says no more than its `Relies on` facts. Numbers in a bullet must be in a fact.
+- A bullet says no more than its `Relies on` facts. Numbers in a bullet must be in a fact. Wording
+  is free: stronger verbs, several facts merged into one line, a general name for what the facts show
+  ("ETL pipelines" for facts about loading and transforming data). Adding a number, a scope, a
+  responsibility ("led"), an environment ("production") or a tool the facts do not have is not.
 - Do not say comes from the interview: a CV phrase that turned out larger than the truth, a tool they
   only read about, "led" without reports, "production" for a learning project, any number nobody
   measured. Each item says what is true instead.
@@ -645,7 +677,10 @@ Not `[person]`, not other entries. **Output**: `<entry>/audit.json`:
 - `kind`: `unsupported` (no source row backs it), `overclaim`, `vague`, `contradiction`,
   `bullet_exceeds_facts`, `missing_do_not_say` (a CV phrase the interview showed to be overstated that
   has no Do not say item), `contact_leak`.
-- `suggestion.action`: `edit`, `move_to_story`, `add_do_not_say`, `ask`, `remove`.
+- `suggestion.action`: `edit`, `move_to_story`, `add_do_not_say`, `ask`, `remove`. The auditor
+  prefers a fix the person can accept with one word (`edit` to the weaker true wording); `ask` only
+  for a blocking question (§16.6). A missing metric is never a finding. The person answers the
+  findings together, not one at a time.
 - The auditor changes no file but `audit.json`. The person accepts or rejects each finding; `/profile`
   applies the accepted ones and writes the answer into `audit.json` (`"decision": "accepted" |
   "rejected"`).
@@ -659,4 +694,5 @@ finding IDs run `A1, A2, ...`.
 - **Golden interview** (by hand, costs tokens): an invented CV with planted traps (a skill with no
   job, a "led" with no reports, a contradiction, a number nobody measured) and a script of the
   person's answers. Expected: each trap ends as a question, a Do not say item or a corrected fact; no
-  fact without a source; the auditor finds a planted bullet that exceeds its facts.
+  fact without a source; the auditor finds a planted bullet that exceeds its facts; and no question
+  is asked that only adds a number or a detail (a missing metric is written without it).

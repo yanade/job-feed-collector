@@ -93,8 +93,15 @@ Things to know:
 
 ### 3. The interview, one entry at a time
 
-First you tell the story of the job or project in your own words. Then the interviewer goes through
-every CV line about it and asks only about what is still missing:
+First you tell the story of the job or project in your own words. The interviewer drafts from your
+story and the CV, then asks only what it cannot word truthfully without: was it work, a personal
+project or a course; was it your part or the team's ("led", "owned"); a contradiction; a CV claim
+with nothing behind it that you want to keep. At most three questions at a time, usually one or two
+rounds per entry. It does **not** ask for numbers, team sizes or links just to make a line
+stronger: the line is written without them. Such details go under "Could ask later", and you can
+add them whenever you like.
+
+What a good story covers (you do not have to answer all of it):
 
 1. Title, organisation, dates (YYYY-MM), place and work mode; contract or permanent.
 2. Context: what the product or team did, for whom, how big (users, data, traffic, team size).
@@ -109,7 +116,8 @@ every CV line about it and asks only about what is still missing:
 The rules it keeps, and that you should keep if you write by hand:
 
 - **Nothing invented.** Every fact comes from the CV or from you. "I don't know" or "nothing was
-  measured" is a good answer: it becomes an open question or a Do not say item, never a guess.
+  measured" is a good answer: the line is written without the number, or becomes a Do not say
+  item, never a guess.
 - **No leading numbers.** It asks "how many users?", never "about 100 users?".
 - **Your part, not the team's.** "Contributed to" becomes either what you did yourself or "the
   team ...".
@@ -127,8 +135,9 @@ You see the facts, bullets and Do not say items as a draft first. Nothing is wri
 
 **`interview.md`** records where each fact came from: one row per answer, with the source `CV`, `P`
 (you said it) or both, and the fact IDs it backs. When this file exists, `check-profile` refuses a
-fact or Do not say item that no row backs. Unanswered points stay under `## Open questions` and show
-as warnings.
+fact or Do not say item that no row backs. A blocking question still unanswered stays under
+`## Open questions` and shows as a warning; details for later go under `## Could ask later` and never
+hold anything up.
 
 ### 4. Audit
 
@@ -141,8 +150,10 @@ drafts sceptically. It finds what the interviewer let slip, for example:
 - **a bullet wider than its facts**: "tests for key endpoints" when the fact names two endpoints;
 - **something vague**: "some CI steps" — which ones?
 
-Each finding comes with a suggestion (an edit, a question, a new Do not say item). You accept or
-reject each one; the answers are written into `audit.json`.
+Each finding comes with a suggestion, usually a narrower wording you can accept with one word, and
+a question only when a claim cannot stand without the answer. A missing number is never a finding.
+You see the findings together and answer them in one go ("accept all but A3"); the answers are
+written into `audit.json`.
 
 ### 5. Check
 
@@ -151,7 +162,8 @@ python3 scripts/pipeline.py check-profile
 python3 scripts/pipeline.py profile-status
 ```
 
-The profile is ready when there are no errors, no open questions and no undecided findings. Then
+The profile is ready when there are no errors, no open (blocking) questions and no undecided
+findings. Questions to ask later never hold it up. Then
 try one vacancy with `/vacancy`.
 
 ## Writing the files by hand

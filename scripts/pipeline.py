@@ -952,7 +952,8 @@ def profile_status(profile_dir):
         mine = [i["kind"] for i in items if i["entry"] == prefix]
         parts = [f"{mine.count('fact')} facts, {mine.count('bullet')} bullets, {mine.count('dont')} do-not-say"]
         interview = profile["interviews"].get(prefix)
-        parts.append(f"interview: {len(interview['open'])} open questions" if interview else "no interview")
+        parts.append(f"interview: {len(interview['open'])} open questions, {len(interview['later'])} to ask later"
+                     if interview else "no interview")
         try:
             audit_path = entry_dir(profile, prefix) / "audit.json"
         except Failed:

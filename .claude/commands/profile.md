@@ -8,11 +8,21 @@ profile the pipeline can trust. The format is in `docs/spec_v1.md` §5, the meth
 §16 of the same file. Work in `profile/` (git ignores it; create it from `templates/profile/`
 if it is missing, renaming `profile.example.toml` to `profile.toml`). Never write outside it.
 
+## The principle: draft first, ask only when necessary, never invent
+
+The aim is a finished, truthful profile, not a complete one. A missing detail is not a reason to
+ask: write the claim without it. Ask only when a claim cannot be worded truthfully without the
+answer. The person should spend their time telling, not answering a questionnaire.
+
 ## Hard rules
 
 - **Invent nothing.** Every fact comes from the source CV or from the person's own words in this
-  conversation. If something is missing, ask; if there is no answer, it stays an open question in
-  `interview.md`. Never fill a gap with a plausible guess, a typical number or a "probably".
+  conversation. Never fill a gap with a plausible guess, a typical number or a "probably". When a
+  detail is missing, write the weaker statement that is true without it (no number; "the team";
+  "in a personal project"), and note the detail under `## Could ask later` if it would help.
+- **Ask only blocking questions** (listed under **entry**, step 3), at most three at a time, and only after drafting
+  from what you already have. A question that would only add a number, a team size, a link or a
+  tool version is not blocking.
 - **Show, then write.** Show each draft (entries list, search settings, an entry's facts, bullets and
   Do not say) and write it only after the person confirms or corrects it.
 - **Contacts only in `[person]`.** Strip name, email, phone, address and links from the CV before
@@ -47,36 +57,54 @@ the defaults unless they want otherwise. Show the `[search]` and `[scoring]` tab
 
 **entry PREFIX**: the interview for one entry.
 1. Ask the person to tell, in their own words, what this job or project was and what they did.
+   Mention what helps (their own part, the result, the tools and how often), but do not turn it
+   into a list of questions.
 2. Go through every line of the CV about this entry, and every summary or skills claim that may
-   belong here. Each becomes a fact, a Do not say item or a question.
-3. Ask only about what is still missing, a few questions at a time:
-   title, organisation, dates, place, work mode, contract or permanent; context (product, users,
-   team size); their own part versus the team's; scale and numbers; result; tools and how much they
-   used each (daily, now and then, once); responsibility (led, mentored, reviewed, on-call, talked
-   to users); proof (link, repository, talk) and whether it can be shown; limits (what a reader
-   might assume that is not true).
-4. Ask about contradictions before writing anything.
-5. Record each answer as a row in `interview.md`: `| Topic | Answer | Source | Facts |`, source `CV`,
-   `P` or `CV, P`. Unanswered points go under `## Open questions`.
-6. Draft, in English:
+   belong here. Each becomes a fact, a Do not say item, a blocking question, or nothing (a claim
+   the person does not want to keep, or that nothing supports and does not matter: leave it out).
+3. Draft from the story and the CV first. Then ask only the **blocking** questions, at most three
+   at a time, usually one or two rounds per entry:
+   - **the kind of experience**: work, a personal project or a course, when the wording depends on
+     it ("production", "commercial");
+   - **their own part**, when the CV says "led", "owned", "managed", "designed" or a team result
+     reads as theirs;
+   - **a contradiction** between the CV and the story, or within the CV;
+   - **a CV claim with nothing behind it** that the person wants to keep. Group them: one question
+     for all the skills-list items with no entry ("where did you use Docker, Kubernetes and Go?"),
+     not one question each;
+   - **a missing title or dates** the CV entry needs.
+   Not blocking, so not asked now: numbers and scale, team size, users, exact frequency when a
+   neutral word fits, proof links, tool versions, the result when the action stands on its own.
+   Write these down under `## Could ask later` only when the answer would clearly strengthen a
+   bullet the person is likely to use. If the person volunteers them, use them.
+4. Record each answer as a row in `interview.md`: `| Topic | Answer | Source | Facts |`, source `CV`,
+   `P` or `CV, P`. A blocking question still unanswered goes under `## Open questions`, and the
+   claim it blocks is left out of facts and bullets (or written in its weaker true form) until it
+   is answered.
+5. Draft, in English:
    - a short story (context, not cited);
-   - facts `PREFIX-F1..`: one checkable statement each, with a number, a name or a result; what the
-     person did, or "the team ..."; daily and occasional use kept apart;
-   - bullets `PREFIX-B1..`: CV wording that says no more than its `Relies on:` facts;
+   - facts `PREFIX-F1..`: one checkable statement each: what the person did, or "the team ...";
+     with a number, a name or a result when there is one, and without when there is not; daily and
+     occasional use kept apart;
+   - bullets `PREFIX-B1..`: CV wording that says no more than its `Relies on:` facts. Stronger verbs,
+     merging several facts into one line and a general name for what the facts show ("ETL
+     pipelines" for facts about loading and transforming data) are fine. Adding a number, a scope,
+     a responsibility ("led"), an environment ("production") or a tool the facts do not have is not;
    - Do not say `PREFIX-X1..`: each CV phrase the interview showed to be larger than the truth, each
      tool only read about, each number nobody measured; each says what is true instead.
    A CV bullet often splits into a true fact and a Do not say item: write both.
-7. Show the draft. After confirmation write `knowledge.md` and `bullets.md`, fill the `Facts` column
+6. Show the draft. After confirmation write `knowledge.md` and `bullets.md`, fill the `Facts` column
    of `interview.md`, and run `python3 scripts/pipeline.py check-profile`. Fix any error it reports.
-8. Offer the audit.
+7. Offer the audit.
 
 **audit PREFIX**: start the `profile-auditor` agent with `profile/source/cv_original.md` and the
 entry's `interview.md`, `knowledge.md`, `bullets.md` and `audit.json` (output) paths. Then
-`python3 scripts/pipeline.py check-audit PREFIX`; on errors send them back once. Show each finding
-with its suggestion and ask the person to accept or reject it. Apply the accepted ones (ask when the
+`python3 scripts/pipeline.py check-audit PREFIX`; on errors send them back once. Show the findings
+together, each with its suggestion, and let the person answer them in one go ("accept all but A3");
+do not walk through them one question at a time. Apply the accepted ones (ask when the
 suggestion is `ask`), write `"decision"` into each finding, and run `check-profile` again.
 
 ## When the profile is ready
 
-`profile-status` shows no errors, no open questions and no undecided findings. Suggest running one
-vacancy with `/vacancy`.
+`profile-status` shows no errors, no open (blocking) questions and no undecided findings. Questions
+to ask later never hold it up. Suggest running one vacancy with `/vacancy`.

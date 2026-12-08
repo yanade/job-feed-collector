@@ -123,14 +123,23 @@ def main():
         assert errors_after(tmp, I, "One line in your words", "Pipes \\| inside an answer") == []
         folder = from_template(tmp)
         f = folder / I
-        f.write_text(f.read_text() + "- How many users?\n")
+        f.write_text(f.read_text().replace("## Open questions\n", "## Open questions\n\n- How many users?\n"))
         profile, errors = P.load_profile(folder)
         assert errors == [] and len(profile["warnings"]) == 1 and "open question: How many users?" in \
             profile["warnings"][0], (errors, profile["warnings"])
         assert [r["ids"] for r in profile["interviews"]["EX"]["rows"]] == [["EX-F1"], ["EX-F2"], ["EX-X1"]]
+        # questions to ask later only strengthen a claim: kept, never a warning
+        f.write_text(f.read_text() + "\n- How many rows a day?\n- Team size?\n")
+        profile, errors = P.load_profile(folder)
+        assert errors == [] and len(profile["warnings"]) == 1, (errors, profile["warnings"])
+        iv = profile["interviews"]["EX"]
+        assert [q for _, q in iv["open"]] == ["How many users?"], iv
+        assert [q for _, q in iv["later"]] == ["How many rows a day?", "Team size?"], iv
         (folder / I).unlink()                     # without interview.md the profile is checked as before
         assert P.load_profile(folder)[1] == []
         shutil.rmtree(folder)
+        has(errors_after(tmp, I, "## Could ask later", "## Could ask later\nNot a list line"),
+            "under '## Could ask later' expected '- question'")
         # contacts from [person] stay in profile.toml
         has(errors_after(tmp, K, "Another one.", "Another one, mail me at YOU@example.com."),
             "contains the email from [person]")

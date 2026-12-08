@@ -135,15 +135,15 @@ careful recruiter who has read your CV:
    project, course and degree, plus a general one for skills with no single home.
 2. **Lets you tell the story.** For each entry you describe in your own words what it was and what
    you did. You can type or dictate, in your own language; the profile is written in English.
-3. **Asks about what is missing**, a few questions at a time: the product and its users, team size,
-   your own part as opposed to the team's, numbers (how many, how often, how much saved), the tools
-   you used and how often (daily or now and then), the result, responsibility (did you lead, review,
-   talk to users), proof (a repository, a link), and what a reader might assume that is not true.
+3. **Drafts first, asks only what it must.** It writes what your story and CV already support, then
+   asks only what decides whether a line is true: work or a personal project, your part or the
+   team's, a contradiction. It does not ask for numbers or links just to make a line stronger: the
+   line is written without them, and the detail goes on a "could ask later" list.
 4. **Traces every CV line.** Each claim becomes a fact, a "Do not say" item or a question. A skill in
    the skills list with no job behind it is asked about; a contradiction is settled before anything is
    written.
 5. **Never invents and never leads.** It asks "how many users?", never "about 100 users?". What you do
-   not know stays an open question.
+   not know is left out, never guessed.
 6. **Shows the draft, then writes.** Facts, bullets and "Do not say" items are written only after you
    confirm them, and every fact records its source: the CV or your answer.
 7. **Gets a second opinion.** A separate auditor agent, which did not hear your story, reads the entry
@@ -164,11 +164,11 @@ In Claude Code, in your private copy:
 |---|---|
 | `/profile import` | Reads your CV (contacts removed), proposes the entries: jobs, projects, courses, degree, a general one |
 | `/profile search` | Asks what a CV never says: roles, levels, places, office days, salary, right to work, phrases that rule a job out |
-| `/profile entry <PREFIX>` | Interviews you about one entry: your story first, then questions only on what is missing. Shows the draft before writing; every fact has a source (the CV or you) |
+| `/profile entry <PREFIX>` | Interviews you about one entry: your story first, a draft, then only the questions a line cannot be true without. Shows the draft before writing; every fact has a source (the CV or you) |
 | `/profile audit <PREFIX>` | A separate agent reads the entry sceptically; you accept or reject each finding |
 | `/profile status` | What is done, what is still open |
 
-Nothing is invented: a gap stays an open question. Everything is written to `profile/`, which git
+Nothing is invented: a missing detail is left out, not guessed or asked about. Everything is written to `profile/`, which git
 ignores. `python3 scripts/pipeline.py check-profile` checks the format, the IDs, the sources and that
 contacts stay in one place. The full walk-through and the traps it catches:
 [docs/profile_guide.md](docs/profile_guide.md). You can also write the files by hand from

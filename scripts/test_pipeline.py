@@ -656,7 +656,7 @@ def main():
         bad_audit(lambda x: x.update(entry="BS"), "expected 'HF'")
         write(hf, "audit.json", audit)
         lines, ok = PL.profile_status(prof)
-        assert ok and "  HF   Operations Data Analyst: 7 facts, 3 bullets, 3 do-not-say; interview: 0 open questions; " \
+        assert ok and "  HF   Operations Data Analyst: 7 facts, 3 bullets, 3 do-not-say; interview: 0 open questions, 0 to ask later; " \
             "audit: 2 findings, 1 undecided" in lines, lines
         (hf / "knowledge.md").write_text((hf / "knowledge.md").read_text().replace("[HF-F7]", "[HF-F2]"))
         lines, ok = PL.profile_status(prof)

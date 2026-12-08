@@ -10,7 +10,11 @@ Table: one row per thing you said or the CV says.
   Facts:  the fact (EX-F1) and Do not say (EX-X1) IDs this row backs. Bullets are not listed: they
           get their sources through "Relies on".
 When this file exists, check-profile needs a row with a source for every fact and Do not say item.
-Open questions: what is still unknown. They show as warnings until answered (then move to the table).
+Open questions: only what blocks a claim, because it cannot be worded truthfully without the answer
+  (production or a personal project? your part or the team's? a contradiction). They show as
+  warnings until answered (then move to the table).
+Could ask later: details that would only make a claim stronger (a number, team size, a link). The
+  fact is written without them; they never block anything.
 -->
 
 | Topic | Answer | Source | Facts |
@@ -21,3 +25,4 @@ Open questions: what is still unknown. They show as warnings until answered (the
 
 ## Open questions
 
+## Could ask later
