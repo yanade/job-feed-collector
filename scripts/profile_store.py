@@ -50,6 +50,40 @@ WEIGHT_DEFAULTS = {"core": 3, "standard": 2, "minor": 1, "desirable_factor": 0.5
                    "soft_conflict_penalty": 10, "uncertainty_margin": 7, "uncertainty_steps": 1}
 
 
+# The template's placeholders (templates/profile/profile.example.toml), lower case. A search setting that
+# still holds one is an error: the gate and the role check would act on a value the person never chose.
+# "your city" is the placeholder of templates before 2026-12; "data engineer" was one too, but it is
+# also a real choice, so it is not flagged (issue #8).
+SEARCH_PLACEHOLDERS = {"target_roles": {"your target role"}, "locations": {"your town", "your city"},
+                       "right_to_work": {"your country"}}
+# Placeholders that change no verdict: warnings, shown by profile-status.
+PERSON_PLACEHOLDERS = {"name": {"your name"}, "email": {"you@example.com"},
+                       "location": {"your town, your country", "city, country"}}
+EXAMPLE_ENTRY = {"id": "EX", "title": "your role", "org": "organisation or project name"}
+
+
+def placeholder_problems(m):
+    """(errors, warnings) for values still equal to the template's placeholders."""
+    errors, warnings = [], []
+    for key, holders in SEARCH_PLACEHOLDERS.items():
+        left = [v for v in m.get("search", {}).get(key, []) if isinstance(v, str) and v.strip().lower() in holders]
+        if left:
+            errors.append(f"{MANIFEST}: search.{key} still has the template's {left}: "
+                          "set your own (/profile search)")
+    for key, holders in PERSON_PLACEHOLDERS.items():
+        value = m.get("person", {}).get(key)
+        if isinstance(value, str) and value.strip().lower() in holders:
+            warnings.append(f"{MANIFEST}: person.{key} is still the template's {value!r}")
+    for e in m.get("experience", []):
+        if not isinstance(e, dict):
+            continue
+        same = [k for k, v in EXAMPLE_ENTRY.items() if str(e.get(k, "")).strip().lower() == v.lower()]
+        if same or "_template/" in str(e.get("knowledge", "")):
+            warnings.append(f"{MANIFEST}: experience {e.get('id')!r} is still the template's example entry; "
+                            "replace or remove it")
+    return errors, warnings
+
+
 def find_profile(repo, given=None):
     """The profile folder to use: the one given, else profile/ when it exists, else the demo."""
     repo = Path(repo)
@@ -283,6 +317,8 @@ def load_profile(folder):
     for key, value in SEARCH_DEFAULTS.items():
         m["search"].setdefault(key, value)
     m["scoring"]["weights"] = {**WEIGHT_DEFAULTS, **m["scoring"].get("weights", {})}
+    held, profile["warnings"] = placeholder_problems(m)
+    errors += held
     items = profile["items"]
 
     def add(item_id, kind_letter, text, entry, where):

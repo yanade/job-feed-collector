@@ -176,8 +176,11 @@ job, project, course or degree copy `experience/_template/`, add an `[[experienc
   (`- [HF-X1] ...`);
 - `interview.md` (optional): the sources table and open questions.
 
-`examples/alex/` shows all of them. `check-profile` checks the format, the IDs, every `Relies on`,
-the sources (when `interview.md` exists) and that contacts stay in `[person]`.
+Replace every value in capitals (`YOUR TARGET ROLE`, `YOUR TOWN`, `YOUR COUNTRY`) and remove the example
+entry `EX`. `examples/alex/` shows all of them. `check-profile` checks the format, the IDs, every
+`Relies on`, the sources (when `interview.md` exists) and that contacts stay in `[person]`. It stops on a
+search placeholder left in place, so the gate never acts on a town or a role you did not choose;
+`profile-status` warns about the other placeholders.
 
 When `profile/` exists, the pipeline uses it instead of the demo; `--profile examples/alex` runs the
 demo again.

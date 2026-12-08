@@ -14,13 +14,29 @@ M = "profile.toml"
 I = "experience/_template/interview.md"
 
 
+FILLED_SEARCH = [('"YOUR TARGET ROLE"', '"data engineer"'), ('"YOUR TOWN"', '"Bristol"'),
+                 ('"YOUR COUNTRY"', '"UK"')]
+
+
 @pytest.fixture
-def template(tmp_path):
-    """A fresh copy of templates/profile/ with the manifest named profile.toml."""
+def raw_template(tmp_path):
+    """A fresh copy of templates/profile/ with the manifest named profile.toml, nothing filled in."""
     folder = tmp_path / "p"
     shutil.copytree(REPO / "templates" / "profile", folder)
     (folder / "profile.example.toml").rename(folder / "profile.toml")
     return folder
+
+
+@pytest.fixture
+def template(raw_template):
+    """The template with its search placeholders filled in, as after /profile search."""
+    for old, new in FILLED_SEARCH:
+        edit(raw_template, "profile.toml", old, new)
+    return raw_template
+
+
+def open_questions(profile):
+    return [w for w in profile["warnings"] if "open question" in w]
 
 
 def edit(folder, path, old, new):
@@ -48,11 +64,41 @@ def test_demo_profile_is_clean_and_parsed():
         "story text is never an item"
 
 
-def test_template_is_clean(template):
+def test_template_with_search_filled_in_is_clean(template):
     profile, errors = P.load_profile(template)
     assert errors == []
     assert sorted(profile["items"]) == ["EX-B1", "EX-F1", "EX-F2", "EX-X1"]
-    assert list(profile["interviews"]) == ["EX"] and profile["warnings"] == []
+    assert list(profile["interviews"]) == ["EX"] and open_questions(profile) == []
+
+
+# ---- template placeholders (issue #8)
+
+def test_the_untouched_template_does_not_pass(raw_template):
+    """Seen in a synthetic interview run: the template's search settings passed as the person's own."""
+    profile, errors = P.load_profile(raw_template)
+    assert sorted(e.split(" still")[0] for e in errors) == [
+        "profile.toml: search.locations", "profile.toml: search.right_to_work", "profile.toml: search.target_roles"]
+    assert all("/profile search" in e for e in errors)
+    warned = " ".join(profile["warnings"])
+    for what in ("person.name", "person.email", "person.location", "'EX' is still the template's example entry"):
+        assert what in warned
+
+
+@pytest.mark.parametrize("old, new", [('"YOUR TOWN"', '"your town"'), ('"YOUR TOWN"', '"Your City"')])
+def test_a_placeholder_is_caught_in_any_case_and_the_old_one_too(template, old, new):
+    edit(template, M, '"Bristol"', new)
+    assert any("search.locations still has the template's" in e for e in P.load_profile(template)[1])
+
+
+def test_a_real_choice_that_was_once_the_example_is_not_flagged(template):
+    """"data engineer" was the old template's role, but it is also a real choice."""
+    profile, errors = P.load_profile(template)
+    assert profile["manifest"]["search"]["target_roles"] == ["data engineer"] and errors == []
+
+
+def test_a_filled_in_profile_has_no_placeholder_warnings():
+    profile, errors = P.load_profile(REPO / "examples" / "alex")
+    assert errors == [] and profile["warnings"] == []
 
 
 @pytest.mark.parametrize("path, old, new, message", [
@@ -132,7 +178,7 @@ def test_open_questions_warn_and_questions_for_later_do_not(template):
     (template / I).write_text((template / I).read_text() + "\n- How many rows a day?\n- Team size?\n")
     profile, errors = P.load_profile(template)
     assert errors == []
-    assert len(profile["warnings"]) == 1 and "open question: How many users?" in profile["warnings"][0]
+    assert len(open_questions(profile)) == 1 and "open question: How many users?" in open_questions(profile)[0]
     iv = profile["interviews"]["EX"]
     assert [r["ids"] for r in iv["rows"]] == [["EX-F1"], ["EX-F2"], ["EX-X1"]]
     assert [q for _, q in iv["open"]] == ["How many users?"]
