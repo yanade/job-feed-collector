@@ -11,8 +11,8 @@ Placeholders: `<work>` is `work/<work_id>`, `<profile>` is the profile folder th
 | Coordinator | main session | script output, `report.md` | nothing of the agents' | runs the steps, shows CP1 | below |
 | Vacancy Analyst | sonnet | `vacancy.md` | `analysis.json` | what the advert asks, how important each part is, level, logistics | [vacancy-analyst.md](../.claude/agents/vacancy-analyst.md) |
 | Match Scorer | opus | `analysis.json`, profile | `match.json` | how far the profile covers each requirement; a role conflict | [match-scorer.md](../.claude/agents/match-scorer.md) |
-| Verdict Judge | opus, only when uncertain | the whole case, `search` | `judge.json` | what to do with a borderline case, and why | [verdict-judge.md](../.claude/agents/verdict-judge.md) |
-| Code (`pipeline.py`) | none | all of the above | `gate.json`, `result.json`, `report.md`, decisions | gates, logistics, all checks, score, verdict, certainty | [scripts/pipeline.py](../scripts/pipeline.py) |
+| Verdict Judge | opus, only when uncertain | the whole case, the cited facts (`evidence.json`), `search` | `judge.json` | what to do with a borderline case, and why | [verdict-judge.md](../.claude/agents/verdict-judge.md) |
+| Code (`pipeline.py`) | none | all of the above | `gate.json`, `result.json`, `evidence.json`, `report.md`, decisions | gates, logistics, all checks, score, verdict, certainty | [scripts/pipeline.py](../scripts/pipeline.py) |
 | Person | | `report.md` | the decision | apply or skip at CP1 | |
 
 ## Coordinator (the main Claude Code session)
@@ -27,7 +27,8 @@ Runs one vacancy from start to CP1 (`/vacancy` does the same):
 5. Start **match-scorer** with `<work>/analysis.json`, `<profile>` and `<work>/match.json`, then
    `check-match <work_id>`.
 6. Only if check-match says "uncertain": start **verdict-judge** with `<work>/vacancy.md`,
-   `<work>/analysis.json`, `<work>/match.json`, `<work>/result.json`, `<profile>/profile.toml` and
+   `<work>/analysis.json`, `<work>/match.json`, `<work>/result.json`, `<work>/evidence.json`,
+   `<profile>/profile.toml` and
    `<work>/judge.json`, then `check-judge <work_id>`.
 7. **CP1**: show `<work>/report.md` and wait for the person's decision, then
    `decide <work_id> apply|skip`. Use `--auto` only when the script said "auto-skip allowed". If the

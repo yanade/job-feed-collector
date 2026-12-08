@@ -803,6 +803,47 @@ def test_auto_skip_only_with_the_profiles_permission(uncertain):
     fails(PL.decide, work, repo, WID, "apply", "", True, part="needs the person")
 
 
+# ---------------------------------------------------------------- evidence bundle: the cited facts' text
+
+def test_an_uncertain_match_writes_the_cited_facts_for_the_judge(uncertain):
+    b = json.loads((uncertain.folder / "evidence.json").read_text())
+    assert b["schema_version"] == 1 and b["work_id"] == WID
+    items = {x["id"]: x for x in b["items"]}
+    # every ID the Scorer cited, in order, then the facts a cited bullet relies on
+    assert list(items) == ["HF-F1", "BS-F1", "HF-F7", "GN-F1", "BS-F2", "DC-F2", "HF-B1", "HF-F2", "HF-F3"]
+    assert items["DC-F2"]["text"].startswith("Course labs used AWS S3")
+    assert items["DC-F2"]["cited_for"] == ["D2"] and items["DC-F2"]["entry"] == "DC"
+    assert b["entries"]["DC"]["type"] == "course" and b["entries"]["BS"]["type"] == "project"
+    assert items["HF-F7"]["sources"] == ["P"] and items["HF-F1"]["sources"] == ["CV", "P"]
+    assert items["BS-F1"]["cited_for"] == ["E2"]
+    assert items["HF-B1"]["kind"] == "bullet" and items["HF-B1"]["relies_on"] == ["HF-F1", "HF-F2", "HF-F3"]
+    assert items["HF-F2"]["cited"] is False and items["HF-F1"]["cited"] is True
+    assert not any(x["kind"] == "dont" for x in b["items"])
+
+
+def test_a_certain_match_writes_no_bundle_and_a_new_run_removes_the_old_one(scored):
+    assert not (scored.folder / "evidence.json").exists()          # certain: no judge, no bundle
+    m = copy.deepcopy(MATCH)
+    m["assessments"][0] = {"req_id": "E1", "status": "missing", "evidence": [], "note": ""}
+    write(scored.folder, "match.json", m)
+    PL.check_match(scored.work, WID, ALEX)
+    assert (scored.folder / "evidence.json").exists()
+    write(scored.folder, "match.json", MATCH)
+    PL.check_match(scored.work, WID, ALEX)
+    assert not (scored.folder / "evidence.json").exists()          # stale bundle gone
+    PL.run_gate(scored.work, WID, ALEX)
+    assert not (scored.folder / "evidence.json").exists()
+
+
+def test_the_judge_may_cite_only_profile_ids_the_scorer_cited(uncertain):
+    write(uncertain.folder, "judge.json",
+          dict(JUDGE, reasons=[{"text": "The public repo shows the design.", "refs": ["E2", "BS-F6"]}]))
+    fails(PL.check_judge, uncertain.work, WID, ALEX, part="BS-F6 is not among the profile IDs the Scorer cited")
+    write(uncertain.folder, "judge.json",
+          dict(JUDGE, reasons=[{"text": "The course labs are close to the cloud need.", "refs": ["D2", "DC-F2"]}]))
+    assert PL.check_judge(uncertain.work, WID, ALEX)["stage"] == "judge"
+
+
 def test_a_new_match_makes_the_old_judgement_stale(uncertain):
     write(uncertain.folder, "judge.json", JUDGE)
     PL.check_judge(uncertain.work, WID, ALEX)
