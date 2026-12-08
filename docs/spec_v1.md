@@ -481,6 +481,7 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - `role_conflict`: the allowed role conflict (`none`, `soft`, `hard`), so a role outside `target_roles` is caught and one inside is not.
 - For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
 - Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
+- `eval` prints `ok` or `FAIL` per check, `NOT RUN` for an advert with no run and `STALE` for a run made by older code (its `result.json` has another `schema_version`), which it does not check; the other adverts are still checked. Any `FAIL`, `NOT RUN` or `STALE` makes it exit 1.
 
 **Scorer spread**: to see how far two runs differ, copy `match.json` aside, run the Scorer again and `pipeline.py compare <work_id> <copy>`. Each status that flips on the same evidence points at a card rule that reads two ways; fix the rule and add the case to the golden set.
 

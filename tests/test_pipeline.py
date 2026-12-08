@@ -924,6 +924,26 @@ def test_eval_against_golden_files(scored):
     assert any(line.startswith("NOT RUN not-run") for line in lines)
 
 
+def test_eval_reports_a_stale_run_and_checks_the_rest(scored):
+    """A run made by older code is reported, not crashed on; the next golden file is still checked."""
+    gold = scored.repo / "examples" / "golden"
+    gold.mkdir(parents=True)
+    old = scored.work / "demo-old"
+    old.mkdir()
+    (old / "result.json").write_text(json.dumps({"schema_version": 2, "stage": "formula", "verdict": "apply",
+                                                 "certain": True, "features": {"score": 70}}))
+    (gold / "a.json").write_text(json.dumps({
+        "work_id": "demo-old", "advert": "x", "essential_any": [], "level_real": ["junior"],
+        "verdict": "apply", "role_conflict": ["none"]}))
+    (gold / "b.json").write_text(json.dumps({
+        "work_id": WID, "advert": "x", "essential_any": [], "level_real": ["junior"], "verdict": "apply"}))
+    lines = PL.eval_golden(scored.work, gold)
+    assert lines[0].startswith(f"STALE demo-old: result.json is format 2, the code writes {PL.RESULT_VERSION}")
+    assert "ok   demo-kestrel: verdict apply, expected apply" in lines
+    code, out = run(["--work", str(scored.work), "--repo", str(scored.repo), "eval"])
+    assert code == 1 and "STALE demo-old" in out
+
+
 # ---------------------------------------------------------------- profile: audit and status
 
 AUDIT = {"schema_version": 1, "entry": "HF", "summary": "Two findings.", "findings": [

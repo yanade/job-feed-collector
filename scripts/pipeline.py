@@ -954,14 +954,17 @@ def decide(work, repo, work_id, choice, note="", auto=False, today=None):
 # ---- eval
 
 def eval_golden(work, golden_dir):
-    """Compare the demo runs with examples/golden/*.json. Returns lines; a line starting FAIL fails.
+    """Compare the demo runs with examples/golden/*.json. Returns lines; a line starting FAIL, NOT RUN or STALE fails.
 
     Golden keys: work_id, advert, essential_any (lists of words, one must appear in an essential),
     level_real (allowed), verdict (one or a list), and optionally stage (gate | formula | judge, or a list),
     certain (true | false), role_conflict (allowed: none | soft | hard; not checked when the gate stopped it),
     importance ({word: allowed importances of the most important requirement whose text has it}),
     not_met (words no met requirement may mention) and missing (words whose requirements must all be
-    missing: a neighbouring tool is not partial)."""
+    missing: a neighbouring tool is not partial).
+
+    A run made by older code (result.json of another format) is reported STALE and not checked: its
+    fields may be missing or mean something else. The other golden files are still checked."""
     out = []
     for g_path in sorted(Path(golden_dir).glob("*.json")):
         g = json.loads(g_path.read_text())
@@ -970,8 +973,15 @@ def eval_golden(work, golden_dir):
             out.append(f"NOT RUN {g['work_id']}: no result.json (prepare --file {g['advert']} "
                        f"--id {g['work_id']}, then the steps in /vacancy)")
             continue
-        a = json.loads((folder / "analysis.json").read_text())
         result = json.loads((folder / "result.json").read_text())
+        made = result.get("schema_version")
+        if made != RESULT_VERSION or not (folder / "analysis.json").exists():
+            why = (f"result.json is format {made}, the code writes {RESULT_VERSION}" if made != RESULT_VERSION
+                   else "no analysis.json")
+            out.append(f"STALE {g['work_id']}: {why}; run it again (prepare --file {g['advert']} "
+                       f"--id {g['work_id']}, then the steps in /vacancy)")
+            continue
+        a = json.loads((folder / "analysis.json").read_text())
         match_path = folder / "match.json"
         m = json.loads(match_path.read_text()) if result["stage"] != "gate" and match_path.exists() else None
         ess = " | ".join(norm(r["text"] + " " + r["quote"]) for r in a["requirements"]
@@ -1183,7 +1193,7 @@ def main(argv=None):
         elif args.cmd == "eval":
             lines = eval_golden(args.work, Path(args.repo) / "examples" / "golden")
             print("\n".join(lines) or "no golden files")
-            if any(l.startswith(("FAIL", "NOT RUN")) for l in lines):
+            if any(l.startswith(("FAIL", "NOT RUN", "STALE")) for l in lines):
                 return 1
     except Failed as e:
         print(f"{args.cmd} failed:", file=sys.stderr)
