@@ -151,6 +151,7 @@ python3 scripts/collect_api.py .
 | `--today YYYY-MM-DD` | Run as if it were that date |
 | `--data FOLDER` | Write results and state to another folder (default `data/`) |
 | `--describe RUN_DATE --n 3 7` | Print the full descriptions of candidates 3 and 7 from that day's run |
+| `--record FOLDER` | Also write every raw API response (without keys) to FOLDER, to make test fixtures |
 
 Python 3.12, standard library only. On Windows `zoneinfo` needs `tzdata`: `pip install -r requirements.txt`.
 
@@ -287,12 +288,29 @@ day writes the same vacancies, descriptions and state, with no duplicates. Agent
 run on every push and pull request (`.github/workflows/tests.yml`) and before every collection. The golden set (`pipeline.py eval`) is separate, because it
 runs the agents and costs tokens.
 
+**Real API responses.** Hand-made fakes test the rules, but not whether the parsers still read what the
+APIs really send. `tests/fixtures/api/` holds real responses, anonymised, and `tests/test_real_fixtures.py`
+runs each parser on them and replays a whole collection from them through the output check. To refresh
+them after an API changes:
+
+```bash
+python3 scripts/collect_api.py . --data /tmp/rec-data --record /tmp/rec
+python3 tools/make_api_fixtures.py /tmp/rec tests/fixtures/api
+```
+
+The first command is one real collection into a separate folder, so your state is not touched. The
+second keeps a few jobs per reply, chosen to cover the shapes that differ. It keeps field names, types,
+dates, titles, places, salaries and HTML markup, and replaces company names, board slugs, job IDs,
+search words, emails, phone numbers and the words of every description. Read the result before
+committing it.
+
 ## Repository layout
 
 | Path | What |
 |---|---|
 | `scripts/` | Collector (`collect_api.py` runs a collection; `sources/` one module per kind of source: Reed, Adzuna, employer ATS feeds, dataengineeringjobs; `search_setup.py`, `vacancy_rules.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`, `output_check.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
-| `tests/` | The tests (pytest), one file per script |
+| `tests/` | The tests (pytest), one file per script; `tests/fixtures/api/` real API responses, anonymised |
+| `tools/` | `make_api_fixtures.py`: test fixtures from a `--record` run |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |

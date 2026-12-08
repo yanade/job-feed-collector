@@ -5,9 +5,11 @@ import html
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 import collect as C
 import collector_settings as CS
@@ -24,6 +26,33 @@ def http_get(url, headers=None):
             return r.status, r.geturl(), r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, url, ""
+
+
+SECRET_PARAMS = {"app_id", "app_key"}   # Adzuna's keys travel in the query string
+
+
+def public_url(url):
+    """The URL without its key parameters: safe to write down."""
+    u = urllib.parse.urlsplit(url or "")
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query, keep_blank_values=True) if k not in SECRET_PARAMS]
+    return urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode(q)))
+
+
+def recorder(fetch, folder):
+    """fetch, also writing each response to folder/NNN.json: the public URL, status, final URL and body.
+    Headers (Reed's key) are never written. Used by --record to make test fixtures from real replies."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    count = [len(list(folder.glob("*.json")))]
+
+    def recording(url, headers=None):
+        status, final, body = fetch(url, headers)
+        count[0] += 1
+        (folder / f"{count[0]:03d}.json").write_text(json.dumps(
+            {"url": public_url(url), "status": status, "final_url": public_url(final), "body": body},
+            ensure_ascii=False, indent=1) + "\n")
+        return status, final, body
+    return recording
 
 
 class HTTPStatus(RuntimeError):

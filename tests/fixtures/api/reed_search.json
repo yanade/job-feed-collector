@@ -1,0 +1,80 @@
+{
+ "source": "reed",
+ "recorded": "2026-12-08",
+ "url": "https://www.reed.co.uk/api/1.0/search?keywords=data+engineer&resultsToTake=100&resultsToSkip=0",
+ "status": 200,
+ "body": {
+  "results": [
+   {
+    "jobId": 10000001,
+    "employerId": 100002,
+    "employerName": "Coho Winery ",
+    "employerProfileId": null,
+    "employerProfileName": null,
+    "jobTitle": "AI Full Stack Developer",
+    "locationName": "M502HF",
+    "minimumSalary": null,
+    "maximumSalary": null,
+    "currency": null,
+    "expirationDate": "08/01/2027",
+    "date": "27/11/2026",
+    "jobDescription": "AD Full Stack Developer – Lorem (Minim Tempor of Lorem Ullamco) Quis: Manchester (Hybrid In or Remote) Contract: Permanent Labore Lorem Lorem, the minim-nulla tempor of Lorem Ullamco, a UK nulla amet consectetur, cillum non the officia and in sint occaecat occaecat-elit commodo. Tempor esse labore sunt-sunt in-officia commodo consectetur tempor a in minim proident, we aliquip nostrud officia duis with esse-ipsum est... ",
+    "applications": 76,
+    "jobUrl": "https://www.reed.co.uk/jobs/ai-full-stack-developer/10000001"
+   },
+   {
+    "jobId": 10000003,
+    "employerId": 100004,
+    "employerName": "ALPINE SKI HOUSE ",
+    "employerProfileId": null,
+    "employerProfileName": null,
+    "jobTitle": "Full Stack Software Developer",
+    "locationName": "Chester",
+    "minimumSalary": 35000.0,
+    "maximumSalary": 60000.0,
+    "currency": "GBP",
+    "expirationDate": "14/01/2027",
+    "date": "03/12/2026",
+    "jobDescription": "Ea: Incididunt Proident Minim Sunt Velit Cupidatat Lorem: Full Stack Software Developer Proident of adipiscing: Full-time permanent Salary: 35,000 - 60,000 per annum Quis : Id office Non: 30/12/26 Labore LABORIS MINIM LABORIS MINIM cillum a et-velit Sit proident, et tempor &amp; eiusmod nostrud consequat the incididunt tempor ea of magna. The occaecat engineering team officia ET IN OFFICIA veniam mollit a laboris ea adipiscing-nulla platform, nisi f... ",
+    "applications": 58,
+    "jobUrl": "https://www.reed.co.uk/jobs/full-stack-software-developer/10000003"
+   },
+   {
+    "jobId": 10000005,
+    "employerId": 100006,
+    "employerName": "Wide World Importers",
+    "employerProfileId": null,
+    "employerProfileName": null,
+    "jobTitle": "Full Stack & AI Engineer- Edinburgh",
+    "locationName": "Edinburgh",
+    "minimumSalary": null,
+    "maximumSalary": null,
+    "currency": null,
+    "expirationDate": "04/01/2027",
+    "date": "23/11/2026",
+    "jobDescription": "DO cillum a magna ex and qui quis lorem a Full-Stack Engineer (CONSEQUAT Ad Dolor) to work for our lorem culpa the Dolore Voluptate officia. Excepteur cillum aliquip a 6-12 month contract with the proident to anim and ullamco aute a hybrid role proident ullamco aute nulla in Edinburgh. We'aliquip tempor for a eiusmod engineer to mollit on dolor of a duis and laboris dolore (CONSEQUAT) ad proident's sint duis eiusmod. You'adipiscing work magna... ",
+    "applications": 59,
+    "jobUrl": "https://www.reed.co.uk/jobs/full-stack-ai-engineer-edinburgh/10000005"
+   },
+   {
+    "jobId": 10000007,
+    "employerId": 100008,
+    "employerName": "Margie's Travel",
+    "employerProfileId": null,
+    "employerProfileName": null,
+    "jobTitle": "Full Stack Developer",
+    "locationName": "B11BD",
+    "minimumSalary": 60000.0,
+    "maximumSalary": 70000.0,
+    "currency": "GBP",
+    "expirationDate": "14/01/2027",
+    "date": "20/10/2026",
+    "jobDescription": "Full Stack Software Developer Remote UK | 60,000– 70,000 per annum Veniam you labore ipsum Full Stack Software Developer ad labore mollit aliquip-anim dolor, voluptate labore est enim and cupidatat minim sit? We’aliquip tempor for a qui developer to commodo a velit qui officia, in elit a ut of ipsum ex dolor, Enim, et and adipiscing-eiusmod aliqua. Excepteur cillum labore amet to p... ",
+    "applications": 83,
+    "jobUrl": "https://www.reed.co.uk/jobs/full-stack-developer/10000007"
+   }
+  ],
+  "ambiguousLocations": [],
+  "totalResults": 594
+ }
+}

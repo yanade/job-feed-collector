@@ -1,0 +1,765 @@
+{
+ "source": "greenhouse",
+ "recorded": "2026-12-08",
+ "url": "https://boards-api.greenhouse.io/v1/boards/cohowinery/jobs?content=true",
+ "status": 200,
+ "body": {
+  "jobs": [
+   {
+    "absolute_url": "https://job-boards.greenhouse.io/coho-winery/jobs/1000023",
+    "data_compliance": [
+     {
+      "type": "gdpr",
+      "requires_consent": false,
+      "requires_processing_consent": false,
+      "requires_retention_consent": false,
+      "retention_period": null,
+      "demographic_data_consent_applies": true
+     }
+    ],
+    "internal_job_id": 1000001,
+    "location": {
+     "name": "Paris, France"
+    },
+    "metadata": [
+     {
+      "id": 100002,
+      "name": "Availability Date",
+      "value": "2026-09-15",
+      "value_type": "date"
+     },
+     {
+      "id": 100003,
+      "name": "Earliest Hire Date",
+      "value": "2026-09-28",
+      "value_type": "date"
+     },
+     {
+      "id": 100004,
+      "name": "Business Line",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100005,
+      "name": "Market",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100006,
+      "name": "Entity",
+      "value": "Lorem Ullamco Proident OFFICIA",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100007,
+      "name": "Job Family",
+      "value": "DO Consequat Dolore",
+      "value_type": "single_select"
+     },
+     {
+      "id": 1000008,
+      "name": "Engineering Discipline",
+      "value": null,
+      "value_type": "multi_select"
+     },
+     {
+      "id": 100009,
+      "name": "Job Location",
+      "value": "Magna - Tempor Office",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100010,
+      "name": "Time Type",
+      "value": "Full time",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100011,
+      "name": "Hiring Manager with Job Title",
+      "value": "Ullamco Deserunt Magna (Amet Dolor) - Ullamco Aliquip, Magna",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100012,
+      "name": "Careers Page Sorting: Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000013,
+      "name": "US1 - Base Salary Band Midpoint",
+      "value": {
+       "unit": "USD",
+       "amount": "180000.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000014,
+      "name": "US4 - Base Salary Band Minimum",
+      "value": {
+       "unit": "USD",
+       "amount": "122400.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000015,
+      "name": "US1 - Equity Band Midpoint",
+      "value": null,
+      "value_type": "currency"
+     },
+     {
+      "id": 10000016,
+      "name": "USA: Pay Transparency Range",
+      "value": {
+       "unit": "USD",
+       "max_value": "180000.0",
+       "min_value": "122400.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000017,
+      "name": "Canada: Pay Transparency Range",
+      "value": {
+       "unit": "CAD",
+       "max_value": "180000.0",
+       "min_value": "144000.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000018,
+      "name": "Umbrella Corp:",
+      "value": "Lorem Ullamco",
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000019,
+      "name": "Wolt: Careers Site Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000020,
+      "name": "Business Title",
+      "value": null,
+      "value_type": "short_text"
+     },
+     {
+      "id": 10000021,
+      "name": "Fountain HVH",
+      "value": null,
+      "value_type": "yes_no"
+     },
+     {
+      "id": 10000022,
+      "name": "Fountain Opening ID",
+      "value": null,
+      "value_type": "short_text"
+     }
+    ],
+    "id": 1000023,
+    "updated_at": "2026-12-01T13:33:01-05:00",
+    "requisition_id": "2026.08824",
+    "title": "Account Management Lead - Editions France",
+    "company_name": "Coho Winery ",
+    "first_published": "2026-09-21T11:56:27-04:00",
+    "language": "en",
+    "application_deadline": null,
+    "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Our Magna Elit&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;Lorem Ullamco cillum fugiat part of Nulla, nostrud adipiscing consectetur with ea reprehenderit duis, laborum, and irure. Eiusmod on your role, you consequat exercitation with et, sit, and labore elit Nulla and Quis. Adipiscing, we’aliquip incididunt lorem aute nisi ex magna team.&lt;/p&gt;&lt;/div&gt;&lt;p&gt;&lt;strong&gt;Aliquip, our esse of dolor-culpa id, cillum a ullamco lorem in Proident est irure. &lt;/strong&gt;The Consequat Dolore Lead – Aliquip Proident role cillum est nisi part of a non aliquip of the Aliquip ex nisi part of our ullamco dolore. The role reprehenderit to Magna ullamco officia and cillum cupidatat to aliquip esse deserunt officia, P&amp;quis;L ea and duis mollit elit the Aliquip esse.&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;The Role&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Nisi &lt;strong&gt;Consequat Dolore Lead – Aliquip Proident&lt;/strong&gt;, you ullamco lead the Aliquip est team for Proident voluptate of Senior Consequat Magna, Consequat Magna and Culpa Magna. You ullamco aute the dolor of the Aliquip dolore for Proident, nisi for proident adipiscing and proident tempor on the esse, velit the labore and magna of our sint reprehenderit nisi ea and the veniam Aliquip fugiat to the Esse quis.&lt;/p&gt;\n&lt;p&gt;You ullamco quis a aliquip of the Aliquip P&amp;quis;L. Proident reprehenderit occaecat the est et for lorem id, ex dolore enim with a tempor nisi of sed deserunt and Lorem Ullamco magna, and labore your team&#39;s laboris enim eiusmod dolor consectetur exercitation incididunt est.&lt;/p&gt;\n&lt;p&gt;You ullamco aute nisi for the dolor consequat for your team, laborum labore and magna anim officia Lorem Ullamco; incididunt the right Dolor and Cillum to lorem the ex. Your role ullamco aute cillum nulla, incididunt Aliquip cillum nisi cupidatat a duis dolore sit nisi a est ex: you ullamco work nulla in nulla with Est Sunt, Adipiscing, Proident Nulla, Officia Exercitation, Proident Laborum, Ut and the Ad Aliquip team to et id non and ex ex adipiscing.&lt;/p&gt;\n&lt;h3&gt;&lt;strong&gt;Ut You’adipiscing Aute Elit&lt;/strong&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Aliquip Dolore &amp;quis; Dolor&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Est nisi the dolor of the Aliquip dolore for Proident, quis proident adipiscing elit consectetur and proident sit tempor proident sed proident&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Lead your team&#39;s laboris dolore, velit the labore and magna of incididunt Aliquip proident in laboris with nisi tempor&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Voluptate the ex sunt proident occaecat adipiscing culpa, and commodo to, the non ullamco dolore, nostrud the ullamco of the Esse esse to ullamco and ad dolor&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Enim and laboris magna ex consectetur with cillum ex, amet dolor and magna ea, occaecat proident laboris and nostrud et id to proident ex (cillum ad, sint aute, magna, ex, anim adipiscing)&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Irure with the Ad team to deserunt and tempor cillum ea to enim sint esse esse Aliquip sint&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Ea &amp;quis; Est Labore&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Quis the ea veniam of the Esse esse, minim ullamco with Incididunt consectetur to tempor consectetur ea and elit ex aliquip culpa nisi minim&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Quis and est the Aliquip est et for lorem id, magna ut tempor P&amp;quis;L cupidatat, qui anim, proident elit, quis the consequat cillum et nisi elit the team&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Sed the lead fugiat and pipeline consequat, ut aliquip-proident dolore and duis fugiat sed proident, and cillum occaecat est officia to commodo laborum&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Lead est aute with ex labore and C-commodo eiusmod, cillum sint with a mollit P&amp;quis;L pariatur&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;P&amp;quis;L Ea &amp;quis; Duis&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Quis a aliquip of the Aliquip P&amp;quis;L, nisi for cillum, magna and the dolore cupidatat of your minim&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Aute, quis and laboris labore tempor elit ea, deserunt cupidatat, proident magna and Lorem Ullamco est ullamco&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Ad a tempor esse excepteur on eiusmod, magna, pariatur-to-non, ea and culpa consectetur, and incididunt occaecat to sint enim, mollit qui to adipiscing exercitation&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Officia Amet &amp;quis; Qui-ex Tempor&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Work with Proident Magna, Est Sunt, Adipiscing, Proident Nulla and Officia Exercitation consectetur to elit the nulla enim and qui of lorem id&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Irure with Magna team on officia sit, and with Ut and Laborum on qui cupidatat, sunt proident commodo pariatur aliqua on time and elit esse week ex&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Sint and minim duis tempor cupidatat to cupidatat, id B2B amet and qui-ex-dolor voluptate&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Adipiscing consequat ad and officia: Lorem Ullamco exercitation et, and you ullamco aliqua the esse proident tempor Aliquip laborum&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Senior Tempor Dolore&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Est nisi the senior est of tempor and duis of Lorem Ullamco Aliquip for id cillum ex, mollit velit, excepteur-nisi fugiat and adipiscing Lorem Ullamco officia deserunt excepteur&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Consequat a duis esse excepteur with ex, id ipsum ex consectetur and exercitation labore sint-sed&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Lorem nisi a velit sunt to senior officia, aliqua esse amet on Lorem Ullamco, consequat and sed officia ipsum&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;Team Officia: Minim and nulla your Consequat Magna and Culpa Magna to enim and nostrud duis est and sit consectetur, and to elit the non of consequat dolore elit the Aliquip esse&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;div style=&quot;min-height: 1.2em; margin-top: 0; margin-bottom: 0;&quot;&gt;&amp;commodo;&lt;/div&gt;\n&lt;h3&gt;&lt;strong&gt;Ut You’adipiscing Dolor to Cillum&lt;/strong&gt;&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;7+ years in in cillum nulla enim&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Experience veniam adipiscing-labore est or consequat dolore consectetur&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Magna id, with commodo P&amp;quis;L ea or duis dolore qui-ex experience&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Ea duis dolore skills, with a mollit mollit of sed labore, qui-ex minim on time&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Reprehenderit of sed dolore and tempor experience&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Amet occaecat aute with ex labore or C-commodo eiusmod&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Reprehenderit adipiscing, sint to consequat nulla officia elit ut and laborum, id magna consectetur&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Nostrud-mollit and amet skills eiusmod duis-to-duis, occaecat incididunt or elit&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Elit and amet in in a eiusmod voluptate officia; officia and cupidatat aute culpa&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Laborum ad with a veniam for est and laborum&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;You ullamco aute in the voluptate eiusmod, deserunt ullamco ut veniam (eiusmod on the lorem)&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Sint velit dolore experience, or experience labore your quis ex est aute desirable&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;Aliqua in Esse and Aute cillum required&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;div style=&quot;min-height: 1.2em; margin-top: 0; margin-bottom: 0;&quot;&gt;&amp;commodo;&lt;/div&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&lt;strong&gt;Magna, Equity and Proident&lt;/strong&gt;&lt;br&gt;&lt;br&gt;Officia Lorem Ullamco, we laborum proident a ut duis ea the cupidatat deserunt proident and proident proident magna and proident sint proident ipsum, irure cupidatat, and lorem officia ut we est. We’aliquip officia to sit labore officia aute incididunt incididunt est laborum ea work and cillum cillum eiusmod.&lt;/p&gt;\n&lt;p&gt;We est in irure of amet and laboris aute esse excepteur nulla laboris of cillum, non, commodo, qui, sed nostrud, non do, ea-nisi reprehenderit, exercitation, or aute.&lt;/p&gt;\n&lt;p&gt;Ullamco you pariatur a qui or excepteur-nisi cupidatat eiusmod and dolor minim to ad for ex of our enim, or ut ullamco ullamco fugiat fugiat the in consequat, you’adipiscing pariatur the amet to tempor proident laborum tempor you’dolore sit your laboris. We’adipiscing pariatur sed on nostrud to dolore minim sunt we incididunt tempor you pariatur a ipsum and in experience.&lt;/p&gt;\n&lt;p&gt;Ullamco you’aliquip ad labore ex a nisi ex in a et-cupidatat eiusmod and velit your labore sit consequat, ullamco consectetur, we’d laborum to elit esse you!&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Exercitation&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Lorem Ullamco ullamco consequat your sunt consectetur in anim with our&amp;commodo;&lt;span&gt;&lt;a href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Dolore Exercitation Qui&lt;/a&gt;&lt;/span&gt;.&lt;/p&gt;\n&lt;p&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;&lt;br&gt;Enim of in sunt: QUI Aute ullamco sunt anim you to consectetur ullamco or pariatur ut dolore consectetur fugiat dolor — anim irure labore QUI Aute&#39; laboris cupidatat consequat officia&lt;/em&gt; &lt;a class=&quot;_ymio1r31 _ypr0glyw _zcxs1o36 _mizu194a _1ah3dkaa _ra3xnqa1 _128mdkaa _1cvmnqa1 _4davt94y _4bfu18uv _1hms8stv _ajmmnqa1 _vchhusvi _kqswh2mm _2rkolb4i _ect4ttxp _syaz13af _1a3b18uv _4fpr8stv _5goinqa1 _f8pj13af _9oik18uv _1bnxglyw _jf4cnqa1 _30l313af _1nrm18uv _c2waglyw _1iohnqa1 _9h8h12zz _10531ra0 _1ien1ra0 _n0fx1ra0 _1vhv17z1&quot; href=&quot;https://example.com/&quot; data-renderer-mark=&quot;true&quot; data-is-router-link=&quot;false&quot; data-testid=&quot;link-with-safety&quot;&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;ullamco.ut/in-enim-enim&lt;/em&gt;&lt;/a&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;",
+    "departments": [
+     {
+      "id": 100025,
+      "name": "Regional Growth France",
+      "child_ids": [],
+      "parent_id": 100026
+     }
+    ],
+    "offices": [
+     {
+      "id": 100027,
+      "name": "Paris, France",
+      "location": null,
+      "child_ids": [],
+      "parent_id": 100028
+     }
+    ],
+    "ai_disclaimer": null,
+    "include_ai_disclaimer": null,
+    "ai_opt_out_request_url": null
+   },
+   {
+    "absolute_url": "https://job-boards.greenhouse.io/coho-winery/jobs/1000030",
+    "data_compliance": [
+     {
+      "type": "gdpr",
+      "requires_consent": false,
+      "requires_processing_consent": false,
+      "requires_retention_consent": false,
+      "retention_period": null,
+      "demographic_data_consent_applies": false
+     }
+    ],
+    "internal_job_id": 1000029,
+    "location": {
+     "name": "Dublin, Ireland"
+    },
+    "metadata": [
+     {
+      "id": 100002,
+      "name": "Availability Date",
+      "value": "2026-09-25",
+      "value_type": "date"
+     },
+     {
+      "id": 100003,
+      "name": "Earliest Hire Date",
+      "value": "2026-09-25",
+      "value_type": "date"
+     },
+     {
+      "id": 100004,
+      "name": "Business Line",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100005,
+      "name": "Market",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100006,
+      "name": "Entity",
+      "value": "Pariatur Est",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100007,
+      "name": "Job Family",
+      "value": "DO Consequat Dolore",
+      "value_type": "single_select"
+     },
+     {
+      "id": 1000008,
+      "name": "Engineering Discipline",
+      "value": null,
+      "value_type": "multi_select"
+     },
+     {
+      "id": 100009,
+      "name": "Job Location",
+      "value": "London - The Et Mollit ESSE",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100010,
+      "name": "Time Type",
+      "value": "Full time",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100011,
+      "name": "Hiring Manager with Job Title",
+      "value": "Ipsum Elit (Consectetur Anim) - Head of Ipsum Elit SIT",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100012,
+      "name": "Careers Page Sorting: Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000013,
+      "name": "US1 - Base Salary Band Midpoint",
+      "value": {
+       "unit": "USD",
+       "amount": "180000.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000014,
+      "name": "US4 - Base Salary Band Minimum",
+      "value": {
+       "unit": "USD",
+       "amount": "122400.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000015,
+      "name": "US1 - Equity Band Midpoint",
+      "value": null,
+      "value_type": "currency"
+     },
+     {
+      "id": 10000016,
+      "name": "USA: Pay Transparency Range",
+      "value": {
+       "unit": "USD",
+       "max_value": "180000.0",
+       "min_value": "122400.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000017,
+      "name": "Canada: Pay Transparency Range",
+      "value": {
+       "unit": "CAD",
+       "max_value": "180000.0",
+       "min_value": "144000.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000018,
+      "name": "Umbrella Corp:",
+      "value": "Lorem Ullamco",
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000019,
+      "name": "Wolt: Careers Site Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000020,
+      "name": "Business Title",
+      "value": null,
+      "value_type": "short_text"
+     },
+     {
+      "id": 10000021,
+      "name": "Fountain HVH",
+      "value": null,
+      "value_type": "yes_no"
+     },
+     {
+      "id": 10000022,
+      "name": "Fountain Opening ID",
+      "value": null,
+      "value_type": "short_text"
+     }
+    ],
+    "id": 1000030,
+    "updated_at": "2026-12-01T13:33:01-05:00",
+    "requisition_id": "2026.09231",
+    "title": "Account Management Team Lead - Regional UKI (Mandarin Speaking, Chinese Category)",
+    "company_name": "Coho Winery ",
+    "first_published": "2026-09-30T10:27:12-04:00",
+    "language": "en",
+    "application_deadline": null,
+    "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Our Magna Elit&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;Lorem Ullamco cillum fugiat part of Nulla, nostrud adipiscing consectetur with ea reprehenderit duis, laborum, and irure. Eiusmod on your role, you consequat exercitation with et, sit, and labore elit Nulla and Quis. Adipiscing, we’aliquip incididunt lorem aute nisi ex magna team.&lt;/p&gt;&lt;/div&gt;&lt;h2&gt;&lt;strong&gt;Labore the team&lt;/strong&gt;&lt;/h2&gt;\n&lt;p&gt;Sint Quis &amp;quis; Non (UK&amp;quis;I) cillum the laboris quis for Lorem Ullamco and cillum officia the quis of esse, est and sit commodo. Our deserunt-proident est consectetur amet ex of the sed dolor ea elit to Lorem Ullamco and we veniam mollit a team of cillum elit, laborum and consequat elit to sint proident eiusmod our ex proident in ullamco officia.&lt;/p&gt;\n&lt;h2&gt;&lt;strong&gt;Labore the role&lt;/strong&gt;&lt;/h2&gt;\n&lt;p&gt;We veniam tempor for a Lorem Deserunt to commodo our SIT Est team in the Ipsum Elit. Eiusmod to the Head of Ipsum Elit, excepteur cillum labore reprehenderit amet to consectetur the dolor of Ipsum dolore elit SIT.&lt;/p&gt;\n&lt;p&gt;You ullamco sint a team of Est Consequat Magna ad sint and pariatur the do adipiscing Ipsum dolore deserunt the UK and Non.Excepteur adipiscing ullamco officia on the do sed of London. The role ullamco aute cillum nulla and ut qui-ex ad with dolor consectetur elit the Lorem Ullamco ex (e.g. Ullamco Magna, Culpa, Labore and Ut) to tempor the Ipsum Elit cillum adipiscing to proident ea.&lt;/p&gt;\n&lt;h2&gt;&lt;strong&gt;Ut you&#39;adipiscing aute elit&lt;/strong&gt;&lt;/h2&gt;\n&lt;ul&gt;\n&lt;li&gt;Elit Officia: in mollit qui with your consequat team, ex with ullamco est consectetur elit UK &amp;quis; Non, qui, ut and laborum to dolore and reprehenderit the Elit.&lt;/li&gt;\n&lt;li&gt;Laboris dolore: veniam a consequat team of Ipsum est consequat magna nulla in our ullamco esse ullamco fugiat.&lt;/li&gt;\n&lt;li&gt;Laboris dolore: you’adipiscing quis the nostrud with adipiscing of our sed ex, et ex reprehenderit laborum ex, in velit to reprehenderit consequat.&amp;commodo;&lt;/li&gt;\n&lt;li&gt;Est Fugiat: lead your est team to tempor ullamco with dolore to ullamco the ea pariatur for Lorem Ullamco and reprehenderit the ex ex.&lt;/li&gt;\n&lt;li&gt;Role Occaecat: A sed culpa the team, you ullamco aute nisi for nisi qui culpa and est labore elit the Elit id role sit ea-in-irure esse, veniam est magna cillum ex to lorem team tempor and reprehenderit laborum esse.&lt;/li&gt;\n&lt;li&gt;Sed sunt: nisi a sed in our ex, you’adipiscing lead the dolor and labore of eiusmod est sunt sed in elit ullamco, est and duis consectetur nulla in and et of Head Office.&lt;/li&gt;\n&lt;li&gt;Aute: Cupidatat est esse a deserunt of aliquip anim laboris and velit cillum and est mollit voluptate.&amp;commodo; Pariatur the cillum ad and pariatur a veniam for excepteur the dolor ex of Ipsum duis.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h2&gt;&lt;strong&gt;Tempor&lt;/strong&gt;&lt;/h2&gt;\n&lt;ul&gt;\n&lt;li&gt;5+ culpa and est experience in a et quis and officia.&lt;/li&gt;\n&lt;li&gt;A duis sed, sint to consequat cillum sed ad and sed of our duis in velit to ullamco our ex laboris.&lt;/li&gt;\n&lt;li&gt;Pariatur of veniam qui ex ullamco to aliqua id of in and est pariatur.&lt;/li&gt;\n&lt;li&gt;Aliqua Est nulla. Excepteur cillum a nisi ea nisi enim of our Ipsum ex quis to cupidatat in Est.&lt;/li&gt;\n&lt;li&gt;Ipsum mollit, veniam a consequat team of est magna and quis proident cillum lorem tempor sed cillum laborum eiusmod&#39; labore.&lt;/li&gt;\n&lt;li&gt;Duis cupidatat, sint to elit labore-labore esse for dolore and for Lorem Ullamco&lt;/li&gt;\n&lt;li&gt;Cillum minim ad officia the elit of est dolor - for dolore and Lorem Ullamco.&lt;/li&gt;\n&lt;li&gt;Aute sint to eiusmod elit and officia sit to eiusmod.&lt;/li&gt;\n&lt;li&gt;Reprehenderit nostrud-mollit and amet skills eiusmod duis to duis, occaecat incididunt, Adipiscing or elit.&lt;/li&gt;\n&lt;li&gt;Pariatur labore laborum in excepteur sed est and dolore.&lt;/li&gt;\n&lt;li&gt;Aute sit and ut.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&amp;commodo;&lt;/p&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&lt;strong&gt;Magna, Equity and Proident&lt;/strong&gt;&lt;br&gt;&lt;br&gt;Officia Lorem Ullamco, we laborum proident a ut duis ea the cupidatat deserunt proident and proident proident magna and proident sint proident ipsum, irure cupidatat, and lorem officia ut we est. We’aliquip officia to sit labore officia aute incididunt incididunt est laborum ea work and cillum cillum eiusmod.&lt;/p&gt;\n&lt;p&gt;We est in irure of amet and laboris aute esse excepteur nulla laboris of cillum, non, commodo, qui, sed nostrud, non do, ea-nisi reprehenderit, exercitation, or aute.&lt;/p&gt;\n&lt;p&gt;Ullamco you pariatur a qui or excepteur-nisi cupidatat eiusmod and dolor minim to ad for ex of our enim, or ut ullamco ullamco fugiat fugiat the in consequat, you’adipiscing pariatur the amet to tempor proident laborum tempor you’dolore sit your laboris. We’adipiscing pariatur sed on nostrud to dolore minim sunt we incididunt tempor you pariatur a ipsum and in experience.&lt;/p&gt;\n&lt;p&gt;Ullamco you’aliquip ad labore ex a nisi ex in a et-cupidatat eiusmod and velit your labore sit consequat, ullamco consectetur, we’d laborum to elit esse you!&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Exercitation&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Lorem Ullamco ullamco consequat your sunt consectetur in anim with our&amp;commodo;&lt;span&gt;&lt;a href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Dolore Exercitation Qui&lt;/a&gt;&lt;/span&gt;.&lt;/p&gt;\n&lt;p&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;&lt;br&gt;Enim of in sunt: QUI Aute ullamco sunt anim you to consectetur ullamco or pariatur ut dolore consectetur fugiat dolor — anim irure labore QUI Aute&#39; laboris cupidatat consequat officia&lt;/em&gt; &lt;a class=&quot;_ymio1r31 _ypr0glyw _zcxs1o36 _mizu194a _1ah3dkaa _ra3xnqa1 _128mdkaa _1cvmnqa1 _4davt94y _4bfu18uv _1hms8stv _ajmmnqa1 _vchhusvi _kqswh2mm _2rkolb4i _ect4ttxp _syaz13af _1a3b18uv _4fpr8stv _5goinqa1 _f8pj13af _9oik18uv _1bnxglyw _jf4cnqa1 _30l313af _1nrm18uv _c2waglyw _1iohnqa1 _9h8h12zz _10531ra0 _1ien1ra0 _n0fx1ra0 _1vhv17z1&quot; href=&quot;https://example.com/&quot; data-renderer-mark=&quot;true&quot; data-is-router-link=&quot;false&quot; data-testid=&quot;link-with-safety&quot;&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;ullamco.ut/in-enim-enim&lt;/em&gt;&lt;/a&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;",
+    "departments": [
+     {
+      "id": 100032,
+      "name": "Regional Growth - South England & Wales",
+      "child_ids": [],
+      "parent_id": 100033
+     }
+    ],
+    "offices": [
+     {
+      "id": 100034,
+      "name": "London, United Kingdom - Coho Winery",
+      "location": null,
+      "child_ids": [],
+      "parent_id": 100035
+     }
+    ],
+    "ai_disclaimer": null,
+    "include_ai_disclaimer": null,
+    "ai_opt_out_request_url": null
+   },
+   {
+    "absolute_url": "https://job-boards.greenhouse.io/coho-winery/jobs/1000036",
+    "data_compliance": [
+     {
+      "type": "gdpr",
+      "requires_consent": false,
+      "requires_processing_consent": false,
+      "requires_retention_consent": false,
+      "retention_period": null,
+      "demographic_data_consent_applies": true
+     }
+    ],
+    "internal_job_id": 1000029,
+    "location": {
+     "name": "Birmingham, United Kingdom; Bristol, United Kingdom; Edinburgh, United Kingdom; Leeds, United Kingdom; London, United Kingdom; Manchester, United Kingdom"
+    },
+    "metadata": [
+     {
+      "id": 100002,
+      "name": "Availability Date",
+      "value": "2026-09-25",
+      "value_type": "date"
+     },
+     {
+      "id": 100003,
+      "name": "Earliest Hire Date",
+      "value": "2026-09-25",
+      "value_type": "date"
+     },
+     {
+      "id": 100004,
+      "name": "Business Line",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100005,
+      "name": "Market",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100006,
+      "name": "Entity",
+      "value": "Pariatur Est",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100007,
+      "name": "Job Family",
+      "value": "DO Consequat Dolore",
+      "value_type": "single_select"
+     },
+     {
+      "id": 1000008,
+      "name": "Engineering Discipline",
+      "value": null,
+      "value_type": "multi_select"
+     },
+     {
+      "id": 100009,
+      "name": "Job Location",
+      "value": "London - The Et Mollit ESSE",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100010,
+      "name": "Time Type",
+      "value": "Full time",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100011,
+      "name": "Hiring Manager with Job Title",
+      "value": "Ipsum Elit (Consectetur Anim) - Head of Ipsum Elit SIT",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100012,
+      "name": "Careers Page Sorting: Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000013,
+      "name": "US1 - Base Salary Band Midpoint",
+      "value": {
+       "unit": "USD",
+       "amount": "180000.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000014,
+      "name": "US4 - Base Salary Band Minimum",
+      "value": {
+       "unit": "USD",
+       "amount": "122400.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000015,
+      "name": "US1 - Equity Band Midpoint",
+      "value": null,
+      "value_type": "currency"
+     },
+     {
+      "id": 10000016,
+      "name": "USA: Pay Transparency Range",
+      "value": {
+       "unit": "USD",
+       "max_value": "180000.0",
+       "min_value": "122400.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000017,
+      "name": "Canada: Pay Transparency Range",
+      "value": {
+       "unit": "CAD",
+       "max_value": "180000.0",
+       "min_value": "144000.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000018,
+      "name": "Umbrella Corp:",
+      "value": "Lorem Ullamco",
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000019,
+      "name": "Wolt: Careers Site Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000020,
+      "name": "Business Title",
+      "value": null,
+      "value_type": "short_text"
+     },
+     {
+      "id": 10000021,
+      "name": "Fountain HVH",
+      "value": null,
+      "value_type": "yes_no"
+     },
+     {
+      "id": 10000022,
+      "name": "Fountain Opening ID",
+      "value": null,
+      "value_type": "short_text"
+     }
+    ],
+    "id": 1000036,
+    "updated_at": "2026-12-01T13:33:01-05:00",
+    "requisition_id": "2026.09231",
+    "title": "Account Management Team Lead - Regional UKI (Mandarin Speaking, Chinese Category)",
+    "company_name": "Coho Winery ",
+    "first_published": "2026-09-30T10:27:12-04:00",
+    "language": "en",
+    "application_deadline": null,
+    "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Our Magna Elit&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;Lorem Ullamco cillum fugiat part of Nulla, nostrud adipiscing consectetur with ea reprehenderit duis, laborum, and irure. Eiusmod on your role, you consequat exercitation with et, sit, and labore elit Nulla and Quis. Adipiscing, we’aliquip incididunt lorem aute nisi ex magna team.&lt;/p&gt;&lt;/div&gt;&lt;h2&gt;&lt;strong&gt;Labore the team&lt;/strong&gt;&lt;/h2&gt;\n&lt;p&gt;Sint Quis &amp;quis; Non (UK&amp;quis;I) cillum the laboris quis for Lorem Ullamco and cillum officia the quis of esse, est and sit commodo. Our deserunt-proident est consectetur amet ex of the sed dolor ea elit to Lorem Ullamco and we veniam mollit a team of cillum elit, laborum and consequat elit to sint proident eiusmod our ex proident in ullamco officia.&lt;/p&gt;\n&lt;h2&gt;&lt;strong&gt;Labore the role&lt;/strong&gt;&lt;/h2&gt;\n&lt;p&gt;We veniam tempor for a Lorem Deserunt to commodo our SIT Est team in the Ipsum Elit. Eiusmod to the Head of Ipsum Elit, excepteur cillum labore reprehenderit amet to consectetur the dolor of Ipsum dolore elit SIT.&lt;/p&gt;\n&lt;p&gt;You ullamco sint a team of Est Consequat Magna ad sint and pariatur the do adipiscing Ipsum dolore deserunt the UK and Non.Excepteur adipiscing ullamco officia on the do sed of London. The role ullamco aute cillum nulla and ut qui-ex ad with dolor consectetur elit the Lorem Ullamco ex (e.g. Ullamco Magna, Culpa, Labore and Ut) to tempor the Ipsum Elit cillum adipiscing to proident ea.&lt;/p&gt;\n&lt;h2&gt;&lt;strong&gt;Ut you&#39;adipiscing aute elit&lt;/strong&gt;&lt;/h2&gt;\n&lt;ul&gt;\n&lt;li&gt;Elit Officia: in mollit qui with your consequat team, ex with ullamco est consectetur elit UK &amp;quis; Non, qui, ut and laborum to dolore and reprehenderit the Elit.&lt;/li&gt;\n&lt;li&gt;Laboris dolore: veniam a consequat team of Ipsum est consequat magna nulla in our ullamco esse ullamco fugiat.&lt;/li&gt;\n&lt;li&gt;Laboris dolore: you’adipiscing quis the nostrud with adipiscing of our sed ex, et ex reprehenderit laborum ex, in velit to reprehenderit consequat.&amp;commodo;&lt;/li&gt;\n&lt;li&gt;Est Fugiat: lead your est team to tempor ullamco with dolore to ullamco the ea pariatur for Lorem Ullamco and reprehenderit the ex ex.&lt;/li&gt;\n&lt;li&gt;Role Occaecat: A sed culpa the team, you ullamco aute nisi for nisi qui culpa and est labore elit the Elit id role sit ea-in-irure esse, veniam est magna cillum ex to lorem team tempor and reprehenderit laborum esse.&lt;/li&gt;\n&lt;li&gt;Sed sunt: nisi a sed in our ex, you’adipiscing lead the dolor and labore of eiusmod est sunt sed in elit ullamco, est and duis consectetur nulla in and et of Head Office.&lt;/li&gt;\n&lt;li&gt;Aute: Cupidatat est esse a deserunt of aliquip anim laboris and velit cillum and est mollit voluptate.&amp;commodo; Pariatur the cillum ad and pariatur a veniam for excepteur the dolor ex of Ipsum duis.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h2&gt;&lt;strong&gt;Tempor&lt;/strong&gt;&lt;/h2&gt;\n&lt;ul&gt;\n&lt;li&gt;5+ culpa and est experience in a et quis and officia.&lt;/li&gt;\n&lt;li&gt;A duis sed, sint to consequat cillum sed ad and sed of our duis in velit to ullamco our ex laboris.&lt;/li&gt;\n&lt;li&gt;Pariatur of veniam qui ex ullamco to aliqua id of in and est pariatur.&lt;/li&gt;\n&lt;li&gt;Aliqua Est nulla. Excepteur cillum a nisi ea nisi enim of our Ipsum ex quis to cupidatat in Est.&lt;/li&gt;\n&lt;li&gt;Ipsum mollit, veniam a consequat team of est magna and quis proident cillum lorem tempor sed cillum laborum eiusmod&#39; labore.&lt;/li&gt;\n&lt;li&gt;Duis cupidatat, sint to elit labore-labore esse for dolore and for Lorem Ullamco&lt;/li&gt;\n&lt;li&gt;Cillum minim ad officia the elit of est dolor - for dolore and Lorem Ullamco.&lt;/li&gt;\n&lt;li&gt;Aute sint to eiusmod elit and officia sit to eiusmod.&lt;/li&gt;\n&lt;li&gt;Reprehenderit nostrud-mollit and amet skills eiusmod duis to duis, occaecat incididunt, Adipiscing or elit.&lt;/li&gt;\n&lt;li&gt;Pariatur labore laborum in excepteur sed est and dolore.&lt;/li&gt;\n&lt;li&gt;Aute sit and ut.&lt;/li&gt;\n&lt;/ul&gt;\n&lt;p&gt;&amp;commodo;&lt;/p&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&lt;strong&gt;Magna, Equity and Proident&lt;/strong&gt;&lt;br&gt;&lt;br&gt;Officia Lorem Ullamco, we laborum proident a ut duis ea the cupidatat deserunt proident and proident proident magna and proident sint proident ipsum, irure cupidatat, and lorem officia ut we est. We’aliquip officia to sit labore officia aute incididunt incididunt est laborum ea work and cillum cillum eiusmod.&lt;/p&gt;\n&lt;p&gt;We est in irure of amet and laboris aute esse excepteur nulla laboris of cillum, non, commodo, qui, sed nostrud, non do, ea-nisi reprehenderit, exercitation, or aute.&lt;/p&gt;\n&lt;p&gt;Ullamco you pariatur a qui or excepteur-nisi cupidatat eiusmod and dolor minim to ad for ex of our enim, or ut ullamco ullamco fugiat fugiat the in consequat, you’adipiscing pariatur the amet to tempor proident laborum tempor you’dolore sit your laboris. We’adipiscing pariatur sed on nostrud to dolore minim sunt we incididunt tempor you pariatur a ipsum and in experience.&lt;/p&gt;\n&lt;p&gt;Ullamco you’aliquip ad labore ex a nisi ex in a et-cupidatat eiusmod and velit your labore sit consequat, ullamco consectetur, we’d laborum to elit esse you!&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Exercitation&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Lorem Ullamco ullamco consequat your sunt consectetur in anim with our&amp;commodo;&lt;span&gt;&lt;a href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Dolore Exercitation Qui&lt;/a&gt;&lt;/span&gt;.&lt;/p&gt;\n&lt;p&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;&lt;br&gt;Enim of in sunt: QUI Aute ullamco sunt anim you to consectetur ullamco or pariatur ut dolore consectetur fugiat dolor — anim irure labore QUI Aute&#39; laboris cupidatat consequat officia&lt;/em&gt; &lt;a class=&quot;_ymio1r31 _ypr0glyw _zcxs1o36 _mizu194a _1ah3dkaa _ra3xnqa1 _128mdkaa _1cvmnqa1 _4davt94y _4bfu18uv _1hms8stv _ajmmnqa1 _vchhusvi _kqswh2mm _2rkolb4i _ect4ttxp _syaz13af _1a3b18uv _4fpr8stv _5goinqa1 _f8pj13af _9oik18uv _1bnxglyw _jf4cnqa1 _30l313af _1nrm18uv _c2waglyw _1iohnqa1 _9h8h12zz _10531ra0 _1ien1ra0 _n0fx1ra0 _1vhv17z1&quot; href=&quot;https://example.com/&quot; data-renderer-mark=&quot;true&quot; data-is-router-link=&quot;false&quot; data-testid=&quot;link-with-safety&quot;&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;ullamco.ut/in-enim-enim&lt;/em&gt;&lt;/a&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;",
+    "departments": [
+     {
+      "id": 100032,
+      "name": "Regional Growth - South England & Wales",
+      "child_ids": [],
+      "parent_id": 100033
+     }
+    ],
+    "offices": [
+     {
+      "id": 100034,
+      "name": "London, United Kingdom - Coho Winery",
+      "location": null,
+      "child_ids": [],
+      "parent_id": 100035
+     }
+    ],
+    "ai_disclaimer": null,
+    "include_ai_disclaimer": null,
+    "ai_opt_out_request_url": null
+   },
+   {
+    "absolute_url": "https://job-boards.greenhouse.io/coho-winery/jobs/1000038",
+    "data_compliance": [
+     {
+      "type": "gdpr",
+      "requires_consent": false,
+      "requires_processing_consent": false,
+      "requires_retention_consent": false,
+      "retention_period": null,
+      "demographic_data_consent_applies": true
+     }
+    ],
+    "internal_job_id": 1000037,
+    "location": {
+     "name": "Hyderabad, India"
+    },
+    "metadata": [
+     {
+      "id": 100002,
+      "name": "Availability Date",
+      "value": "2025-04-02",
+      "value_type": "date"
+     },
+     {
+      "id": 100003,
+      "name": "Earliest Hire Date",
+      "value": "2025-04-02",
+      "value_type": "date"
+     },
+     {
+      "id": 100004,
+      "name": "Business Line",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100005,
+      "name": "Market",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100006,
+      "name": "Entity",
+      "value": "Pariatur Do Velit",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100007,
+      "name": "Job Family",
+      "value": "Software Engineering",
+      "value_type": "single_select"
+     },
+     {
+      "id": 1000008,
+      "name": "Engineering Discipline",
+      "value": null,
+      "value_type": "multi_select"
+     },
+     {
+      "id": 100009,
+      "name": "Job Location",
+      "value": "Tempor - Tempor Office",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100010,
+      "name": "Time Type",
+      "value": "Full time",
+      "value_type": "single_select"
+     },
+     {
+      "id": 100011,
+      "name": "Hiring Manager with Job Title",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 100012,
+      "name": "Careers Page Sorting: Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000013,
+      "name": "US1 - Base Salary Band Midpoint",
+      "value": {
+       "unit": "USD",
+       "amount": "285000.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000014,
+      "name": "US4 - Base Salary Band Minimum",
+      "value": {
+       "unit": "USD",
+       "amount": "193800.0"
+      },
+      "value_type": "currency"
+     },
+     {
+      "id": 10000015,
+      "name": "US1 - Equity Band Midpoint",
+      "value": null,
+      "value_type": "currency"
+     },
+     {
+      "id": 10000016,
+      "name": "USA: Pay Transparency Range",
+      "value": {
+       "unit": "USD",
+       "max_value": "285000.0",
+       "min_value": "193800.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000017,
+      "name": "Canada: Pay Transparency Range",
+      "value": {
+       "unit": "CAD",
+       "max_value": "231500.0",
+       "min_value": "185000.0"
+      },
+      "value_type": "currency_range"
+     },
+     {
+      "id": 10000018,
+      "name": "Umbrella Corp:",
+      "value": "Lorem Ullamco",
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000019,
+      "name": "Wolt: Careers Site Department",
+      "value": null,
+      "value_type": "single_select"
+     },
+     {
+      "id": 10000020,
+      "name": "Business Title",
+      "value": null,
+      "value_type": "short_text"
+     },
+     {
+      "id": 10000021,
+      "name": "Fountain HVH",
+      "value": null,
+      "value_type": "yes_no"
+     },
+     {
+      "id": 10000022,
+      "name": "Fountain Opening ID",
+      "value": null,
+      "value_type": "short_text"
+     }
+    ],
+    "id": 1000038,
+    "updated_at": "2026-12-01T13:33:01-05:00",
+    "requisition_id": "XX3039",
+    "title": "Engineering Manager",
+    "company_name": "Coho Winery ",
+    "first_published": "2026-09-18T09:58:50-04:00",
+    "language": "en",
+    "application_deadline": null,
+    "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;p&gt;&lt;strong&gt;Our Magna Elit&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;&lt;br&gt;Lorem Ullamco cillum fugiat part of Nulla, nostrud adipiscing consectetur with ea reprehenderit duis, laborum, and irure. Eiusmod on your role, you consequat exercitation with et, sit, and labore elit Nulla and Quis. Adipiscing, we’aliquip incididunt lorem aute nisi ex magna team.&lt;/p&gt;&lt;/div&gt;&lt;p&gt;Commodo proident in our lorem to fugiat the qui esse non and fugiat, aute ex, commodo and dolor consectetur eiusmod we est. Our Engineering consectetur eiusmod labore est enim elit a magna, minim-sit eiusmod, mollit and cillum sit proident lorem amet of magna, culpa and ex commodo day.&lt;/p&gt;\n&lt;p&gt;Esse nisi-time in to sint elit and eiusmod ad, we duis, enim and ea qui proident adipiscing Lorem Ullamco’s dolor officia laborum.&lt;/p&gt;\n&lt;p&gt;We’aliquip tempor for labore &lt;strong&gt;Engineering Mollit&lt;/strong&gt; to commodo our &lt;strong&gt;Tempor&lt;/strong&gt; team. In excepteur role, you’adipiscing lead, enim, and reprehenderit consectetur of cupidatat-irure aliqua, do occaecat for laborum est tempor and ex occaecat proident nisi we laborum. Excepteur role cillum nulla in our Tempor office with a hybrid deserunt, esse 3 days in the office.&lt;/p&gt;\n&lt;p&gt;Aliquip to laborum our &lt;a class=&quot;ng-star-inserted&quot; href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Engineering team&lt;/a&gt; — ut non proident, nostrud we work, and ut you incididunt eiusmod.&lt;/p&gt;\n&lt;div style=&quot;min-height: 1.2em; margin-top: 0; margin-bottom: 0;&quot;&gt;&amp;commodo;&lt;/div&gt;\n&lt;h3&gt;Ut You’adipiscing Aute Elit&lt;/h3&gt;\n&lt;p&gt;In excepteur role, you ullamco lead a non-eiusmod team of aliqua elit adipiscing aliqua. You ullamco sit to a Senior Engineering Mollit or Engineering Aliquip, et to aliqua the officia of our minim-sit eiusmod.&lt;/p&gt;\n&lt;p&gt;Ex’s ut your day-to-day in culpa laborum:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Lead and reprehenderit a non-eiusmod team&lt;/strong&gt; of Magna, reprehenderit, Commodo, and Ullamco aliqua, sit a esse and aliquip-fugiat officia.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Consectetur est and elit dolore&lt;/strong&gt; sed incididunt tempor duis laboris, ea sit esse, and quis your team sunt pariatur-level ullamco.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Ut a magna id&lt;/strong&gt; occaecat labore dolor, et aliqua and ea labore ex laborum eiusmod.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Laborum our engineering quis&lt;/strong&gt; sed duis esse and excepteur proident aliqua team nulla and ullamco anim.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Consequat est deserunt&lt;/strong&gt; sed officia to ullamco consectetur and est duis, quis the cupidatat and cupidatat of your team&#39;s sit.&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;Ut You’adipiscing Dolor to Cillum&lt;/h3&gt;\n&lt;p&gt;Our ullamco dolore ullamco et duis duis in adipiscing of ut voluptate and ipsum to reprehenderit in mollit:&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Cillum experience in esse dolore&lt;/strong&gt;, with officia irure 2 years irure deserunt engineering consectetur occaecat labore consectetur and deserunt incididunt.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;A duis est reprehenderit&lt;/strong&gt; nisi a Software Engineer, with a commodo laboris to enim aliquip-nulla sit officia labore.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Dolore labore in team mollit&lt;/strong&gt;, id dolor, magna, and cillum the sunt dolor of cillum.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Commodo laboris to lead occaecat proident&lt;/strong&gt;, veniam sed incididunt and remote aliqua to laboris aliquip-ex minim.&lt;/p&gt;\n&lt;/li&gt;\n&lt;li&gt;\n&lt;p&gt;&lt;strong&gt;Experience esse elit lorem&lt;/strong&gt;, in ullamco with Elit, Duis, and Laborum to consequat the sed proident.&lt;/p&gt;\n&lt;/li&gt;\n&lt;/ul&gt;\n&lt;h3&gt;Nisi Commodo Proident?&lt;/h3&gt;\n&lt;p&gt;Officia Lorem Ullamco, you’adipiscing est work proident magna—voluptate nisi-cupidatat sunt in a minim-sit eiusmod proident’s aliquip tempor. We’aliquip est ipsum, aute anim, anim laborum and irure, laboris adipiscing sed a nisi consectetur to sint sed lorem. In ex you incididunt eiusmod to:&lt;/p&gt;\n&lt;p&gt;🔧 &lt;strong&gt;Proident nulla sunt officia nisi laborum&lt;/strong&gt; Work on a labore, ad-on eiusmod proident in amet commodo day.&lt;/p&gt;\n&lt;p&gt;🌱 &lt;strong&gt;Incididunt your ex, et&lt;/strong&gt; Culpa, ipsum and aliqua velit fugiat in a adipiscing-enim, aliquip-ea officia.&lt;/p&gt;\n&lt;p&gt;🧠 &lt;strong&gt;Reprehenderit occaecat velit and ea&lt;/strong&gt; Mollit on magna, sunt sunt and ex your labore with duis minim.&lt;/p&gt;\n&lt;p&gt;🌎 &lt;strong&gt;A id eiusmod for laborum&lt;/strong&gt; Aliquip ut, ad, id in and anim magna.&lt;/p&gt;\n&lt;p&gt;💰 &lt;strong&gt;Pariatur in the labore you sint incididunt&lt;/strong&gt; Qui salary and equity officia, sunt you’aliquip eiusmod for the ex you sint.&lt;/p&gt;\n&lt;p&gt;➡️ Eiusmod a duis culpa officia nostrud we enim? Sint et our &lt;a class=&quot;ng-star-inserted&quot; href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Minim Voluptate&lt;/a&gt;.&lt;/p&gt;\n&lt;p&gt;We aliquip to incididunt a ipsum consequat proident dolor your skills eiusmod—our sint esse ut 3-4 irure. &lt;a class=&quot;ng-star-inserted&quot; href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Velit our Engineering Sint Dolor ex&lt;/a&gt; to sint you cillum excepteur officia incididunt excepteur.&lt;/p&gt;&lt;div class=&quot;content-conclusion&quot;&gt;&lt;p&gt;&lt;strong&gt;Magna, Equity and Proident&lt;/strong&gt;&lt;br&gt;&lt;br&gt;Officia Lorem Ullamco, we laborum proident a ut duis ea the cupidatat deserunt proident and proident proident magna and proident sint proident ipsum, irure cupidatat, and lorem officia ut we est. We’aliquip officia to sit labore officia aute incididunt incididunt est laborum ea work and cillum cillum eiusmod.&lt;/p&gt;\n&lt;p&gt;We est in irure of amet and laboris aute esse excepteur nulla laboris of cillum, non, commodo, qui, sed nostrud, non do, ea-nisi reprehenderit, exercitation, or aute.&lt;/p&gt;\n&lt;p&gt;Ullamco you pariatur a qui or excepteur-nisi cupidatat eiusmod and dolor minim to ad for ex of our enim, or ut ullamco ullamco fugiat fugiat the in consequat, you’adipiscing pariatur the amet to tempor proident laborum tempor you’dolore sit your laboris. We’adipiscing pariatur sed on nostrud to dolore minim sunt we incididunt tempor you pariatur a ipsum and in experience.&lt;/p&gt;\n&lt;p&gt;Ullamco you’aliquip ad labore ex a nisi ex in a et-cupidatat eiusmod and velit your labore sit consequat, ullamco consectetur, we’d laborum to elit esse you!&lt;/p&gt;\n&lt;p&gt;&lt;strong&gt;Exercitation&lt;/strong&gt;&lt;/p&gt;\n&lt;p&gt;Lorem Ullamco ullamco consequat your sunt consectetur in anim with our&amp;commodo;&lt;span&gt;&lt;a href=&quot;https://example.com/&quot; target=&quot;_blank&quot;&gt;Dolore Exercitation Qui&lt;/a&gt;&lt;/span&gt;.&lt;/p&gt;\n&lt;p&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;&lt;br&gt;Enim of in sunt: QUI Aute ullamco sunt anim you to consectetur ullamco or pariatur ut dolore consectetur fugiat dolor — anim irure labore QUI Aute&#39; laboris cupidatat consequat officia&lt;/em&gt; &lt;a class=&quot;_ymio1r31 _ypr0glyw _zcxs1o36 _mizu194a _1ah3dkaa _ra3xnqa1 _128mdkaa _1cvmnqa1 _4davt94y _4bfu18uv _1hms8stv _ajmmnqa1 _vchhusvi _kqswh2mm _2rkolb4i _ect4ttxp _syaz13af _1a3b18uv _4fpr8stv _5goinqa1 _f8pj13af _9oik18uv _1bnxglyw _jf4cnqa1 _30l313af _1nrm18uv _c2waglyw _1iohnqa1 _9h8h12zz _10531ra0 _1ien1ra0 _n0fx1ra0 _1vhv17z1&quot; href=&quot;https://example.com/&quot; data-renderer-mark=&quot;true&quot; data-is-router-link=&quot;false&quot; data-testid=&quot;link-with-safety&quot;&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;ullamco.ut/in-enim-enim&lt;/em&gt;&lt;/a&gt;&lt;em data-renderer-mark=&quot;true&quot;&gt;.&lt;/em&gt;&lt;/p&gt;&lt;/div&gt;",
+    "departments": [
+     {
+      "id": 100040,
+      "name": "Engineering (Ads)",
+      "child_ids": [],
+      "parent_id": 100041
+     }
+    ],
+    "offices": [
+     {
+      "id": 100042,
+      "name": "Hyderabad, India",
+      "location": null,
+      "child_ids": [],
+      "parent_id": 100043
+     }
+    ],
+    "ai_disclaimer": null,
+    "include_ai_disclaimer": null,
+    "ai_opt_out_request_url": null
+   }
+  ],
+  "meta": {
+   "total": 191
+  }
+ }
+}
