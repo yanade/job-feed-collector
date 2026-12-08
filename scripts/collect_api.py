@@ -74,7 +74,7 @@ import employers as E  # noqa: E402  (the employer watch list)
 import output_check as O  # noqa: E402  (data-quality check of the day's files)
 import state_store as S  # noqa: E402  (seen and employers_state)
 from search_setup import api_queries, check_links, places, polled_today, setup_problems  # noqa: E402
-from sources.adzuna import adzuna  # noqa: E402
+from sources.adzuna import adzuna, empty_warning as adzuna_empty_warning  # noqa: E402
 from sources.ats import ats_board, lever_api_url, lever_status, page_title  # noqa: E402
 from sources.common import HTTPStatus, http_get, recorder  # noqa: E402
 from sources.dataengineeringjobs import DEJ_JUNIOR, DEJ_LOWER, dataengineeringjobs, feed_gap  # noqa: E402
@@ -131,6 +131,8 @@ def collect(checkout, today, data_dir, env, fetch=http_get, now=None):
                     summary.append(f"{label} adzuna: skipped, no ADZUNA_APP_ID or ADZUNA_APP_KEY")
                     continue
                 got = adzuna(fetch, spec, env["ADZUNA_APP_ID"], env["ADZUNA_APP_KEY"], max_age)
+                if not got:
+                    gap = adzuna_empty_warning(spec["query"])
             elif source == "dataengineeringjobs":
                 got, oldest, items = dataengineeringjobs(fetch, spec)
                 fkey = "feed:dataengineeringjobs"

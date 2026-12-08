@@ -4,10 +4,20 @@ No app_id or tracking parameters are kept in any link.
 
 import urllib.parse
 
+import collect as C
 import collector_settings as CS
 from sources.common import get_json, iso_day, vacancy
 
 ADZUNA_PAGE = 50         # Adzuna's largest page
+
+
+def empty_warning(query):
+    """Why an Adzuna query found nothing, for the summary. Adzuna answers an empty search with a normal
+    reply, so without this a dead query shows only as "returned 0" day after day."""
+    hint = ("a level word in the phrase (junior, graduate, ...) often finds nothing: name only the role, "
+            "your level is read from the titles (junior_words, level_words)"
+            if C.junior_in(query) or C.level_in(query) else "try a shorter phrase")
+    return f"; warning: no jobs for the exact phrase '{query}', {hint}"
 
 
 def adzuna(fetch, q, app_id, app_key, max_age):
