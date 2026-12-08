@@ -237,7 +237,7 @@ vacancy (collector run or a text file)
 | Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; a role that is not one of your target roles. No number |
 | Logistics | code | Work mode and office days, salary (as a year, same currency), place and right to work against your profile: each `compatible`, `conflict` or `unknown`; an advert that does not say is shown as unknown, never as fine |
 | Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain: near a threshold, or one status step away from another verdict. A neighbouring role is at most `stretch`, another line of work is `skip` |
-| Verdict Judge | agent (opus), only when uncertain | Reads the whole case, recommends a verdict with up to three reasons citing IDs |
+| Verdict Judge | agent (opus), only when uncertain | Reads the whole case and the text of the facts the Scorer cited (`evidence.json`, built by code), so it can question a status its fact does not carry; recommends a verdict with up to three reasons citing IDs |
 | You | | Decide. `skip` also adds the link to `settings/exclude.txt`. Every decision is logged with the numbers behind it, so the weights can be tuned to your choices later |
 
 In Claude Code: `/vacancy --run-date 2026-12-03 --n 3` for candidate 3 of a collector run (its `data/`

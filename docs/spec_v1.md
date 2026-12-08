@@ -353,7 +353,7 @@ Conflicts are the Scorer's (`role`, `hard_no`; `hard_no` always `hard`), the log
 
 ## 10. Stage 3: Verdict Judge (LLM, only when uncertain)
 
-Agent **verdict-judge** (`opus`, Read and Write). Input: `vacancy.md`, `analysis.json`, `match.json`, `result.json` and the profile's `search` and `scoring` tables; not the experience files, since the evidence is already in `match.json`. Output: `judge.json`, schema `pipeline/schemas/judge.schema.json`:
+Agent **verdict-judge** (`opus`, Read and Write). Input: `vacancy.md`, `analysis.json`, `match.json`, `result.json`, `evidence.json` and the profile's `search` and `scoring` tables; not the experience files. Output: `judge.json`, schema `pipeline/schemas/judge.schema.json`:
 
 ```json
 {
@@ -368,7 +368,9 @@ Agent **verdict-judge** (`opus`, Read and Write). Input: `vacancy.md`, `analysis
 }
 ```
 
-**Checks by code** (`check-judge`): runs only when `result.json` is uncertain; schema (1–3 reasons, each citing at least one ID); every ref is a requirement, a red flag or a profile ID; never `apply` with a hard conflict; `agrees_with_formula` matches the two verdicts.
+**Evidence bundle.** When `check-match` finds the formula uncertain, code writes `evidence.json`: the text of every profile item the Scorer cited (assessments and strengths), in that order, then the facts a cited bullet relies on (`cited: false`). Each item carries its `kind`, `entry`, `sources` from the interview (`CV`, `P`), `relies_on` and `cited_for` (requirement IDs); `entries` gives each entry's title, org, `type` (job, project, course, ...) and dates. The judge can then see whether a fact really carries its status, for example a course lab cited as `met` for work experience, without reading the whole profile and re-interpreting it. A certain result writes no bundle; a new `check-match` or `gate` removes an old one.
+
+**Checks by code** (`check-judge`): runs only when `result.json` is uncertain; schema (1–3 reasons, each citing at least one ID); every ref is a requirement, a red flag or a profile ID the Scorer cited in `match.json`; never `apply` with a hard conflict; `agrees_with_formula` matches the two verdicts.
 
 The report then **recommends the judge's verdict**, with the formula's verdict, score and uncertainty next to it, and the judge's reasons. The person decides either way. A new `check-match` removes an old `judge.json`.
 
@@ -419,7 +421,8 @@ examples/vacancies/                    # invented demo adverts (not copied from 
 examples/golden/                       # expected results for eval
 docs/spec_v1.md
 work/                                  # per-vacancy output; ignored by git
-  <work_id>/ vacancy.md meta.json analysis.json gate.json match.json judge.json result.json report.md
+  <work_id>/ vacancy.md meta.json analysis.json gate.json match.json evidence.json judge.json
+             result.json report.md
   decisions.jsonl
 profile/                               # real profile; ignored by git
 ```
@@ -508,6 +511,11 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
 15. **The interview drafts first and asks only blocking questions** (§16.6): a missing detail is
    written around, not asked about; only what decides whether a claim is true is asked. Truth is
    protected by the drafting rules, Do not say and the auditor, not by the number of questions.
+16. **The judge reads the cited facts, not the whole profile** (§10): code gives it `evidence.json`,
+   the text, entry type, dates and sources of every item the Scorer cited. It can then question a
+   status its fact does not carry, which `match.json` alone (IDs only) did not allow, without the
+   tokens and the room for re-interpretation that the whole profile would bring. It may cite only
+   profile IDs the Scorer cited.
 
 ## 16. Profile interview
 

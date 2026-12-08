@@ -111,7 +111,8 @@ def new_work(work, work_id, md, meta, force):
     if folder.exists() and not force:
         raise Failed([f"{folder} already exists: one vacancy, one folder (--force starts it again)"])
     folder.mkdir(parents=True, exist_ok=True)
-    for old in ("analysis.json", "gate.json", "match.json", "judge.json", "result.json", "report.md"):
+    for old in ("analysis.json", "gate.json", "match.json", "evidence.json", "judge.json", "result.json",
+                "report.md"):
         (folder / old).unlink(missing_ok=True)
     (folder / "vacancy.md").write_text(md)
     (folder / "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
@@ -485,7 +486,7 @@ def run_gate(work, work_id, profile_dir, override=False):
     a = check_analysis(work, work_id)
     search, scoring = profile["manifest"]["search"], profile["manifest"]["scoring"]
     fired = gates(a, search, (folder / "vacancy.md").read_text())
-    for old in ("result.json", "report.md", "judge.json"):
+    for old in ("result.json", "report.md", "evidence.json", "judge.json"):
         (folder / old).unlink(missing_ok=True)
     state = {"work_id": work_id, "fired": fired, "override": bool(fired) and override}
     (folder / "gate.json").write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
@@ -672,13 +673,17 @@ def check_match(work, work_id, profile_dir):
     errors = match_errors(m, a, profile["items"], profile["manifest"]["search"]["target_roles"])
     if errors:
         raise Failed([f"match.json {e}" for e in errors])
-    (folder / "judge.json").unlink(missing_ok=True)
+    for old in ("evidence.json", "judge.json"):
+        (folder / old).unlink(missing_ok=True)
     result = {"schema_version": RESULT_VERSION, "work_id": work_id, "profile": shown_profile(profile_dir),
               "stage": "formula", "gates": g["fired"], "gate_overridden": bool(g["fired"]),
               **aggregate(a, m, profile["manifest"],
                           overridden={x["gate"] for x in g["fired"]} if g["override"] else ()),
               "judge": None, "versions": versions(profile["manifest"], a, m)}
     write_result(folder, a, m, result, profile["items"])
+    if not result["certain"]:
+        bundle = evidence_bundle(work_id, m, profile)
+        (folder / "evidence.json").write_text(json.dumps(bundle, indent=1, ensure_ascii=False) + "\n")
     return result
 
 
@@ -709,13 +714,54 @@ def compare_matches(a, m1, m2, manifest):
 
 # ---- stage 3: judge
 
-def judge_errors(j, a, result, items):
+def cited_ids(m):
+    """Every profile ID the Scorer cited, in order: assessments first, then strengths."""
+    found = [ref for x in m["assessments"] for ref in x["evidence"]]
+    found += [ref for s in m.get("strengths", []) for ref in s["evidence"]]
+    return list(dict.fromkeys(found))
+
+
+def evidence_bundle(work_id, m, profile):
+    """The text of every profile item the Scorer cited, with the entry it comes from (job, project,
+    course; dates) and its sources in the interview (CV, P). A cited bullet brings the facts it relies
+    on. The judge reads this instead of the experience files: enough to see whether a fact really
+    carries the status the Scorer gave, without re-reading the whole profile."""
+    items, entries = profile["items"], {e["id"]: e for e in profile["manifest"]["experience"]}
+    cited = cited_ids(m)
+    used_by = {}
+    for x in m["assessments"]:
+        for ref in x["evidence"]:
+            used_by.setdefault(ref, []).append(x["req_id"])
+    order = list(cited)
+    for ref in cited:
+        order += [f for f in items[ref].get("relies_on", []) if f in items and f not in order]
+    sources = {}
+    for interview in profile["interviews"].values():
+        for row in interview["rows"]:
+            for ref in row["ids"]:
+                sources.setdefault(ref, set()).update(row["sources"])
+    out = [{"id": ref, "kind": items[ref]["kind"], "text": items[ref]["text"], "entry": items[ref]["entry"],
+            "sources": sorted(sources.get(ref, ())), "relies_on": items[ref].get("relies_on", []),
+            "cited_for": used_by.get(ref, []), "cited": ref in cited} for ref in order]
+    shown = dict.fromkeys(x["entry"] for x in out)
+    return {"schema_version": 1, "work_id": work_id,
+            "entries": {e: {k: entries.get(e, {}).get(k, "") for k in ("title", "org", "type", "start", "end")}
+                        for e in shown},
+            "items": out}
+
+
+def judge_errors(j, a, result, items, cited=None):
+    """cited: the profile IDs in match.json; when given, the judge may cite no other profile ID."""
     errors = []
-    known = {r["id"] for r in a["requirements"]} | {f["id"] for f in a["red_flags"]} | set(items)
+    case = {r["id"] for r in a["requirements"]} | {f["id"] for f in a["red_flags"]}
+    known = case | set(items)
     for i, r in enumerate(j["reasons"], 1):
         for ref in r["refs"]:
             if ref not in known:
                 errors.append(f"reason {i}: {ref} is not a requirement, red flag or profile ID")
+            elif cited is not None and ref not in case and ref not in cited:
+                errors.append(f"reason {i}: {ref} is not among the profile IDs the Scorer cited "
+                              "(evidence.json)")
     if j["verdict"] == "apply" and result["hard_conflicts"]:
         errors.append("verdict apply with a hard conflict is not allowed")
     agrees = j["verdict"] == result["formula_verdict"]
@@ -738,7 +784,7 @@ def check_judge(work, work_id, profile_dir):
         raise Failed([f"{work_id}: the formula is certain; the judge runs only when it is not"])
     m = load_json(folder / "match.json", "match.schema.json", work_id)
     j = load_json(folder / "judge.json", "judge.schema.json", work_id)
-    errors = judge_errors(j, a, result, profile["items"])
+    errors = judge_errors(j, a, result, profile["items"], set(cited_ids(m)))
     if errors:
         raise Failed([f"judge.json {e}" for e in errors])
     result.update(stage="judge", verdict=j["verdict"],
