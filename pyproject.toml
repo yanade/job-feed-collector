@@ -1,0 +1,4 @@
+# Only for the tests: the scripts themselves need nothing but the Python standard library.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -14,7 +14,7 @@ near places and remote, then direct links, then newest) and out/removed.jsonl,
 and prints one line of counts.
 
 Settings: settings/collector_settings.yaml (scripts/collector_settings.py).
-No network access. Also the shared rules of collect_api.py; checks in scripts/test_collect.py.
+No network access. Also the shared rules of collect_api.py; tests in tests/test_collect.py.
 """
 
 import argparse

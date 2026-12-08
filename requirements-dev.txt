@@ -1,0 +1,3 @@
+# For running the tests only (pytest). The scripts need no third-party packages.
+-r requirements.txt
+pytest>=8

@@ -1,21 +1,23 @@
-"""Checks for collect_api.py and employers.py with a fake network and the example settings.
-Usage: python3 scripts/test_collect_api.py"""
+"""collect_api.py and employers.py with a fake network and the example settings: no keys, no AI."""
 
+import contextlib
+import io
 import json
 import shutil
-import sys
 import tempfile
 import urllib.parse
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 from pathlib import Path
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-import collect_api as A  # noqa: E402
-import collector_settings as CS  # noqa: E402
-import employers as E  # noqa: E402
-import state_store as S  # noqa: E402
+import pytest
+
+import collect_api as A
+import collector_settings as CS
+import employers as E
+import state_store as S
+from conftest import REPO
 
 DAY1, DAY2 = date(2026, 11, 26), date(2026, 11, 27)   # Thursday, Friday
 
@@ -267,7 +269,7 @@ def example_checkout(tmp, name="example", own=True):
     """A checkout with the example collector settings and, unless own=False, the test person's own."""
     root = Path(tmp) / name
     (root / "settings").mkdir(parents=True)
-    shutil.copy(HERE.parent / "settings" / "collector_settings.example.yaml", root / "settings")
+    shutil.copy(REPO / "settings" / "collector_settings.example.yaml", root / "settings")
     if own:
         (root / "settings" / "collector_settings.yaml").write_text(OWN_SETTINGS)
     return root
@@ -285,214 +287,292 @@ def read(path):
     return [json.loads(l) for l in path.read_text().splitlines()]
 
 
-def main():
-    env = {"REED_API_KEY": "RK", "ADZUNA_APP_ID": "ID", "ADZUNA_APP_KEY": "KEY"}
-    with tempfile.TemporaryDirectory() as tmp:
-        root, data = make_checkout(tmp), Path(tmp) / "data"
-        net = FakeNet()
-        summary = A.collect(root, DAY1, data, env | {"GITHUB_EVENT_NAME": "workflow_dispatch"}, fetch=net,
-                            now=datetime(2026, 11, 26, 6, 47, tzinfo=ZoneInfo("Europe/London")))
-        print("\n".join(summary))
-        text = "\n".join(summary)
-        assert "A1 reed: returned 108, kept 3" in text, text
-        # when and how the collection ran: the first line
-        assert summary[0] == "collected 2026-11-26 06:47 Europe/London, trigger manual (Run workflow)", summary[0]
-        # Reed details for every new Reed vacancy; one failing keeps its snippet and the run goes on
-        assert ("Reed details: 2 of 3 new Reed vacancies with the full description; failed 1, kept with the "
-                "snippet: reed:2008 (HTTPStatus: HTTP 500)") in text, text
-        assert "A2 adzuna: returned 3, kept 3" in text, text
-        assert "A9" not in text, "weekly row ran on a Thursday"
-        assert "ATS:Broken greenhouse: error" in text, text              # one source failing, the rest run
-        # employers: an auto row whose feed is not found becomes manual; a row added by hand stays
-        emp = {r["name"]: r for r in E.load(root)}
-        assert emp["Broken"]["status"] == "manual" and emp["Gone"]["status"] == "active", emp
-        assert "Broken (greenhouse, broken, manual; added 2026-11-01): feed not found (404)" in text, text
-        # 90 days with no non-senior data posting: inactive (kept in the file); manual and inactive not polled
-        assert emp["Quiet"]["status"] == "inactive", emp["Quiet"]
-        assert "ATS:Sleepy" not in text and "ATS:BigBank" not in text, text
-        assert not any("sleepy" in u or "bigbank" in u for u, _ in net.calls)
-        # an employer behind a new vacancy: Reed's employer link on a Lever board; agencies never
-        assert emp["Northern Co"] == {"name": "Northern Co", "ats": "lever", "slug": "northernco", "added": "auto",
-                                      "added_on": "2026-11-26", "status": "active"}, emp
-        assert "employers added today: 1; Northern Co (lever, northernco, active; added 2026-11-26)" in text, text
-        # Lever links to check: unlisted but live
-        assert "Lever check: Fabrikam, Junior Data Engineer: unlisted, check (check_links.txt)" in text, text
-        assert "Lever check: https://example.com/not-lever: not a Lever posting link, not checked" in text, text
-        # new feeds
-        # Mid-Senior level is kept and read last
-        assert ("ATS:Wonka workable: returned 5, kept 3 (removed: not published (Workable) 1, "
-                "not your role 1)") in text, text
-        # no posting age on an employer's ATS: the 2025 Fabrikam posting is kept
-        assert "ATS:Fabrikam lever-eu: returned 5, kept 5" in text, text
-        assert "ATS:Empty workable: returned 0, kept 0; warning: empty response (unofficial API)" in text, text
-        assert "ATS:Smarty smartrecruiters: returned 1, kept 0 (removed: not your role 1)" in text, text
-        assert "ATS:Tailor teamtailor: returned 1, kept 1" in text, text
-        assert "1 Lever closed on the single-posting check" in text, text
-        assert (data / "summary_2026-11-26.txt").read_text().splitlines() == summary
+ENV = {"REED_API_KEY": "RK", "ADZUNA_APP_ID": "ID", "ADZUNA_APP_KEY": "KEY"}
+MORNING = datetime(2026, 11, 26, 6, 47, tzinfo=ZoneInfo("Europe/London"))
 
-        cands = read(data / "candidates_2026-11-26.jsonl")
-        # descriptions live in their own file; the list keeps only a flag
-        descs = {d["key"]: d["description"] for d in read(data / "descriptions_2026-11-26.jsonl")}
-        assert all("description" not in c for c in cands), cands[0]
-        assert {c["key"] for c in cands if c["has_description"]} == set(descs), (descs.keys(), cands)
-        desc = lambda c: descs.get(c["key"], "")   # noqa: E731
-        got = [(c["title"], c["company"], c["source"]) for c in cands]
-        print("\n".join(map(str, got)))
-        by_title = {(c["title"], c["company"]): c for c in cands}
-        # junior and the near places first; ATS before Reed before Adzuna
-        assert got == [("Junior Data Engineer", "Fabrikam", "lever:fabrikam"),          # junior, remote, ATS, newest
-                       ("Junior Data Engineer", "Wonka", "workable:wonka"),       # junior, Bristol, ATS, 11-24
-                       ("Junior Analytics Engineer", "Tailor", "teamtailor:tailor"),  # junior, Birmingham, 11-24
-                       ("Associate Data Engineer", "Beta", "ashby:beta"),         # junior, Birmingham, ATS
-                       ("Junior Data Engineer", "Acme", "greenhouse:acme"),       # junior, Bristol, ATS, older
-                       ("Data Analytics Engineer", "Wonka", "workable:wonka"),   # Entry level, Birmingham, ATS, 11-20
-                       ("Junior Data Consultant", "Contoso", "pinpoint:contoso"), # remote, no date: last of these
-                       ("Junior Analytics Engineer", "Fabrikam", "lever:fabrikam"),     # junior, London
-                       ("Junior Data Engineer", "Brightside Analytics Ltd", "reed"),  # Reed before Adzuna
-                       ("Junior Data Engineer", "Healthy Metrics", "adzuna"),
-                       ("Junior Data Engineer, Claims", "Fabrikam", "lever:fabrikam"),  # junior, remote, but Madrid
-                       ("Analytics Engineer", "Northern Co", "reed"),             # no junior word, Birmingham
-                       ("Data Engineer", "Failing Co", "reed"),                   # no junior word, Bristol
-                       ("Data Engineer", "Fabrikam", "lever:fabrikam"),                 # no junior word, London, 2025
-                       ("Azure Data Engineer", "Wonka", "workable:wonka")], got   # Mid-Senior level: last
-        assert ("Office Manager", "Acme") not in by_title
-        # one Elevate vacancy from three records (Reed + two Adzuna copies); the Reed link is kept
-        elevate = by_title[("Junior Data Engineer", "Brightside Analytics Ltd")]
-        assert elevate["link"] == "https://www.reed.co.uk/jobs/x/90000001", elevate
-        assert sorted(elevate["keys"]) == ["adzuna:9000000001", "adzuna:9000000002", "reed:90000001"], elevate
-        assert elevate["queries"] == ["A1", "A2"], elevate
-        # the full description, the place name instead of the postcode, salary, contract, closing date
-        assert desc(elevate).startswith("Role: Junior Data Engineer Location: Riverton, Westshire. Hybrid, 3 days"), \
-            desc(elevate)
-        assert "SQL and Python" in desc(elevate) and "SQL and Python" not in elevate["snippet"], elevate
-        assert (elevate["location"], elevate["salary"], elevate["contract"], elevate["expires"]) == (
-            "Riverton", "£35,000 - £40,000 per annum", "Permanent, full time", "2027-01-05"), elevate
-        failing = by_title[("Data Engineer", "Failing Co")]
-        assert not failing["has_description"] and failing["snippet"] and failing["location"] == "Bristol", failing
-        assert len(elevate["also"]) == 2 and all("utm_source" not in l and "APPID" not in l
-                                                 for l in elevate["also"]), elevate
-        # no Adzuna app_id in anything written
-        for f in data.iterdir():
-            assert "APPID" not in f.read_text() and "utm_source" not in f.read_text(), f
-        # Lever: listed kept, unlisted marked, closed dropped, old dropped
-        assert by_title[("Junior Data Engineer", "Fabrikam")]["status"] == "listed"
-        assert by_title[("Junior Analytics Engineer", "Fabrikam")]["status"] == "unlisted, check"
-        assert ("Junior Data Engineer, Pricing", "Fabrikam") not in by_title
-        assert by_title[("Data Engineer", "Fabrikam")]["posted"] == "2025-11-24"     # old, but on the employer's ATS
-        assert by_title[("Junior Data Engineer", "Fabrikam")]["location"] == "London (remote)"
-        # Ashby: unlisted job skipped, remote noted; Pinpoint: no date, Senior removed
-        assert by_title[("Associate Data Engineer", "Beta")]["location"] == "Birmingham (hybrid)"
-        assert ("Junior Data Engineer", "Beta") not in by_title
-        nas = by_title[("Junior Data Consultant", "Contoso")]
-        assert nas["posted"] == "unknown" and nas["snippet"] == "12-month programme for juniors.", nas
-        assert by_title[("Junior Data Engineer", "Acme")]["snippet"] == "Build pipelines in dbt .", \
-            by_title[("Junior Data Engineer", "Acme")]["snippet"]
-        assert all(c["status"] == "in feed" for c in cands if not c["source"].startswith("lever")), cands
-        tailor = by_title[("Junior Analytics Engineer", "Tailor")]
-        assert tailor["location"] == "Birmingham, United Kingdom (hybrid)" and tailor["posted"] == "2026-11-24", tailor
-        wonka = by_title[("Junior Data Engineer", "Wonka")]
-        assert wonka["link"] == "https://apply.workable.com/j/AB12CD34EF", wonka
-        assert wonka["location"] == "Bristol, United Kingdom; Birmingham, United Kingdom", wonka
-        assert wonka["snippet"] == "SQL and Python.", wonka
-        # "Entry level" in experience reads as junior: before the non-junior Reed vacancy
-        entry = by_title[("Data Analytics Engineer", "Wonka")]
-        assert entry["experience"] == "Entry level" and got.index(("Data Analytics Engineer", "Wonka",
-                                                                    "workable:wonka")) < got.index(
-            ("Junior Data Engineer", "Brightside Analytics Ltd", "reed")), got
-        beta = by_title[("Associate Data Engineer", "Beta")]
-        assert beta["salary"] == "£35K – £42K" and beta["contract"] == "FullTime", beta
-        assert by_title[("Analytics Engineer", "Northern Co")]["employer_link"].startswith("https://jobs.lever.co/")
-        assert by_title[("Azure Data Engineer", "Wonka")]["experience"] == "Mid-Senior level"
-        # ATS feeds that send the whole text give it in description as well
-        assert desc(by_title[("Junior Data Engineer", "Acme")]) == "Build pipelines in dbt .", by_title
-        assert desc(by_title[("Junior Analytics Engineer", "Tailor")]) == "dbt and SQL"
-        assert not by_title[("Junior Data Engineer", "Healthy Metrics")]["has_description"]   # Adzuna: snippet only
-        # one description read by its number (--describe)
-        import io, contextlib
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            A.main([str(root), "--data", str(data), "--describe", "2026-11-26",
-                    "--n", str(elevate["n"]), str(by_title[("Junior Data Engineer", "Healthy Metrics")]["n"])])
-        out = buf.getvalue()
-        assert f"--- {elevate['n']}. Junior Data Engineer | Brightside Analytics Ltd | Riverton\nRole: Junior" in out, out
-        assert "no description in the file: open the page https://www.adzuna.co.uk/jobs/details/9000000003" in out, out
-        assert len(cands) == 15, len(cands)
 
-        # vacancies listed in exclude.txt are removed from the next collection: by key, by link, by bare ID
-        (root / "settings" / "exclude.txt").write_text(
-            "# not to list again\n"
-            "greenhouse:acme:111\n"
-            "https://www.adzuna.co.uk/jobs/details/9000000003   # by link\n"
-            "as-1\n")
+# ---- day 1 and day 2 of one collection: run once per module, then read by many small tests
 
-        # day 2: nothing new; every vacancy still in the feed is carried with its first date, except the
-        # excluded ones; the Reed analytics vacancy and Fabrikam's bbb left the feed
-        net2 = FakeNet(day2=True)
-        summary2 = A.collect(root, DAY2, data, env, fetch=net2)
-        assert not any("/api/1.0/jobs/" in u for u, _ in net2.calls), "details asked again for carried vacancies"
-        assert summary2[0].endswith("trigger local run, not GitHub Actions"), summary2[0]
-        print("\n".join(summary2))
-        day2 = read(data / "candidates_2026-11-27.jsonl")
-        expected = {k for k in by_title} - {("Junior Data Engineer", "Acme"),
-                                            ("Junior Data Engineer", "Healthy Metrics"),
-                                            ("Associate Data Engineer", "Beta"),
-                                            ("Analytics Engineer", "Northern Co"),
-                                            ("Junior Data Engineer", "Fabrikam")}
-        assert {(c["title"], c["company"]) for c in day2} == expected, {(c["title"], c["company"]) for c in day2}
-        assert all(c["carried_from"] == "2026-11-26" for c in day2), day2
-        # a carried Reed vacancy keeps its description and its details without asking Reed again
-        e2 = next(c for c in day2 if c["company"] == "Brightside Analytics Ltd")
-        assert e2["has_description"] and (e2["location"], e2["salary"]) == ("Riverton", "£35,000 - £40,000 per annum"), e2
-        d2 = {d["key"]: d["description"] for d in read(data / "descriptions_2026-11-27.jsonl")}
-        assert d2[e2["key"]].startswith("Role: Junior Data Engineer"), d2
-        assert [c["n"] for c in day2] == list(range(1, len(day2) + 1)), "numbers start again each day"
-        assert ("0 new today, " + str(len(expected)) + " carried (still in the feed)") in "\n".join(summary2), summary2
-        assert "ATS:Acme greenhouse: returned 2, kept 0 (removed: excluded 1, not your role 1)" in "\n".join(summary2)
-        assert "ATS:Beta ashby: returned 1, kept 0 (removed: excluded 1)" in "\n".join(summary2), summary2
-        # more than the posting age after first seen: no longer carried, though still in the feed
-        (data / "late").mkdir()
-        S.save_state("seen", S.load_state("seen", data), data / "late")
-        A.collect(root, date(2026, 12, 11), data / "late", env, fetch=FakeNet(day2=True))
-        assert read(data / "late" / "candidates_2026-12-11.jsonl") == [], "carried past the posting age"
-        seen = S.load_state("seen", data)
-        assert seen["reed:90000001"] == {**seen["reed:90000001"], "first_seen": "2026-11-26",
-                                         "last_seen": "2026-11-27"}, seen["reed:90000001"]
-        assert seen["reed:2007"]["last_seen"] == "2026-11-26", seen["reed:2007"]
-        assert seen["lever:fabrikam:ddd-closed"]["status"] == "closed", seen["lever:fabrikam:ddd-closed"]
-        assert seen["lever:fabrikam:ccc-unlisted"]["status"] == "unlisted, check"
-        # a Lever posting that left the board's list but whose page is live
-        assert seen["lever:fabrikam:bbb-listed"]["status"] == "unlisted, check", seen["lever:fabrikam:bbb-listed"]
-        assert seen["lever:fabrikam:bbb-listed"]["last_seen"] == "2026-11-26"
-        assert "Lever check: Fabrikam, Junior Data Engineer: left the list, unlisted, check" in "\n".join(summary2)
-        assert seen["lever:fabrikam:eee-unlisted"]["status"] == "unlisted, check"
-        assert "ATS:Northern Co lever: returned 0, kept 0" in "\n".join(summary2), summary2
+@pytest.fixture(scope="module")
+def day1(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("day1")
+    root, data = make_checkout(tmp), tmp / "data"
+    net = FakeNet()
+    summary = A.collect(root, DAY1, data, ENV | {"GITHUB_EVENT_NAME": "workflow_dispatch"}, fetch=net, now=MORNING)
+    cands = read(data / "candidates_2026-11-26.jsonl")
+    descs = {d["key"]: d["description"] for d in read(data / "descriptions_2026-11-26.jsonl")}
+    return SimpleNamespace(
+        root=root, data=data, net=net, summary=summary, text="\n".join(summary), cands=cands, descs=descs,
+        got=[(c["title"], c["company"], c["source"]) for c in cands],
+        by_title={(c["title"], c["company"]): c for c in cands},
+        employers={r["name"]: r for r in E.load(root)},
+        written={f.name: f.read_text() for f in data.iterdir()})
 
-        # Monday: inactive employers are polled; a data posting makes Sleepy active again
-        net_mon0 = FakeNet(day2=True)
-        A.collect(root, date(2026, 11, 30), Path(tmp) / "data_mon", env, fetch=net_mon0)
-        assert {r["name"]: r for r in E.load(root)}["Sleepy"]["status"] == "active"
 
-        # a missing key skips that source and says so; the ATS boards still run
-        summary3 = A.collect(root, DAY2, Path(tmp) / "data3", {}, fetch=FakeNet())
-        assert any("skipped, no REED_API_KEY" in s for s in summary3), summary3
-        assert any("skipped, no ADZUNA_APP_ID" in s for s in summary3), summary3
-        assert any(s.startswith("ATS:Acme greenhouse: returned 2") for s in summary3), summary3
+@pytest.fixture(scope="module")
+def day2(day1):
+    """The next day: nothing new in the feeds, three vacancies excluded by the person."""
+    (day1.root / "settings" / "exclude.txt").write_text(
+        "# not to list again\n"
+        "greenhouse:acme:111\n"
+        "https://www.adzuna.co.uk/jobs/details/9000000003   # by link\n"
+        "as-1\n")
+    net = FakeNet(day2=True)
+    summary = A.collect(day1.root, DAY2, day1.data, ENV, fetch=net)
+    return SimpleNamespace(net=net, summary=summary, text="\n".join(summary),
+                           cands=read(day1.data / "candidates_2026-11-27.jsonl"),
+                           descs={d["key"]: d["description"]
+                                  for d in read(day1.data / "descriptions_2026-11-27.jsonl")},
+                           seen=S.load_state("seen", day1.data))
 
-        # Monday runs the weekly row
-        net_mon = FakeNet()
-        try:
-            A.collect(root, date(2026, 11, 30), Path(tmp) / "data4", env, fetch=net_mon)
-        except AssertionError:
-            pass
-        assert any("associate+data+engineer" in u for u, _ in net_mon.calls), "weekly row not run on Monday"
-    employers_checks()
-    settings_checks()
-    salary_checks()
-    same_day_rerun_checks()
-    trigger_checks()
-    dej_checks()
-    workflow_checks()
-    print("all checks passed")
+
+def desc(day, title_company):
+    return day.descs.get(day.by_title[title_company]["key"], "")
+
+
+def test_first_summary_line_says_when_and_how_it_ran(day1):
+    assert day1.summary[0] == "collected 2026-11-26 06:47 Europe/London, trigger manual (Run workflow)"
+    assert (day1.data / "summary_2026-11-26.txt").read_text().splitlines() == day1.summary
+
+
+@pytest.mark.parametrize("line", [
+    "A1 reed: returned 108, kept 3",
+    "A2 adzuna: returned 3, kept 3",
+    "ATS:Fabrikam lever-eu: returned 5, kept 5",    # no posting age on an employer's ATS: the 2025 posting stays
+    "ATS:Wonka workable: returned 5, kept 3 (removed: not published (Workable) 1, not your role 1)",
+    "ATS:Empty workable: returned 0, kept 0; warning: empty response (unofficial API)",
+    "ATS:Smarty smartrecruiters: returned 1, kept 0 (removed: not your role 1)",
+    "ATS:Tailor teamtailor: returned 1, kept 1",
+    "1 Lever closed on the single-posting check",
+    "Lever check: Fabrikam, Junior Data Engineer: unlisted, check (check_links.txt)",
+    "Lever check: https://example.com/not-lever: not a Lever posting link, not checked",
+])
+def test_summary_counts_per_source(day1, line):
+    assert line in day1.text
+
+
+def test_reed_details_one_failing_keeps_its_snippet_and_the_run_goes_on(day1):
+    assert ("Reed details: 2 of 3 new Reed vacancies with the full description; failed 1, kept with the "
+            "snippet: reed:2008 (HTTPStatus: HTTP 500)") in day1.text
+    failing = day1.by_title[("Data Engineer", "Failing Co")]
+    assert not failing["has_description"] and failing["snippet"] and failing["location"] == "Bristol"
+
+
+def test_a_weekly_row_does_not_run_on_a_thursday(day1):
+    assert "A9" not in day1.text
+
+
+def test_one_source_failing_does_not_stop_the_others(day1):
+    assert "ATS:Broken greenhouse: error" in day1.text
+
+
+def test_an_auto_employer_whose_feed_is_gone_becomes_manual_a_manual_one_stays(day1):
+    assert day1.employers["Broken"]["status"] == "manual" and day1.employers["Gone"]["status"] == "active"
+    assert "Broken (greenhouse, broken, manual; added 2026-11-01): feed not found (404)" in day1.text
+
+
+def test_an_employer_with_no_data_posting_for_90_days_goes_inactive(day1):
+    assert day1.employers["Quiet"]["status"] == "inactive"
+
+
+def test_manual_and_inactive_employers_are_not_polled(day1):
+    assert "ATS:Sleepy" not in day1.text and "ATS:BigBank" not in day1.text
+    assert not any("sleepy" in u or "bigbank" in u for u, _ in day1.net.calls)
+
+
+def test_an_employer_behind_a_new_vacancy_is_added(day1):
+    assert day1.employers["Northern Co"] == {"name": "Northern Co", "ats": "lever", "slug": "northernco",
+                                             "added": "auto", "added_on": "2026-11-26", "status": "active"}
+    assert "employers added today: 1; Northern Co (lever, northernco, active; added 2026-11-26)" in day1.text
+
+
+def test_reading_order_junior_and_near_first_ats_before_reed_before_adzuna(day1):
+    assert day1.got == [
+        ("Junior Data Engineer", "Fabrikam", "lever:fabrikam"),          # junior, remote, ATS, newest
+        ("Junior Data Engineer", "Wonka", "workable:wonka"),             # junior, Bristol, ATS, 11-24
+        ("Junior Analytics Engineer", "Tailor", "teamtailor:tailor"),    # junior, Birmingham, 11-24
+        ("Associate Data Engineer", "Beta", "ashby:beta"),               # junior, Birmingham, ATS
+        ("Junior Data Engineer", "Acme", "greenhouse:acme"),             # junior, Bristol, ATS, older
+        ("Data Analytics Engineer", "Wonka", "workable:wonka"),          # Entry level, Birmingham, ATS, 11-20
+        ("Junior Data Consultant", "Contoso", "pinpoint:contoso"),       # remote, no date: last of these
+        ("Junior Analytics Engineer", "Fabrikam", "lever:fabrikam"),     # junior, London
+        ("Junior Data Engineer", "Brightside Analytics Ltd", "reed"),    # Reed before Adzuna
+        ("Junior Data Engineer", "Healthy Metrics", "adzuna"),
+        ("Junior Data Engineer, Claims", "Fabrikam", "lever:fabrikam"),  # junior, remote, but Madrid
+        ("Analytics Engineer", "Northern Co", "reed"),                   # no junior word, Birmingham
+        ("Data Engineer", "Failing Co", "reed"),                         # no junior word, Bristol
+        ("Data Engineer", "Fabrikam", "lever:fabrikam"),                 # no junior word, London, 2025
+        ("Azure Data Engineer", "Wonka", "workable:wonka")]              # Mid-Senior level: last
+    assert ("Office Manager", "Acme") not in day1.by_title
+
+
+def test_descriptions_live_in_their_own_file(day1):
+    assert all("description" not in c for c in day1.cands)
+    assert {c["key"] for c in day1.cands if c["has_description"]} == set(day1.descs)
+
+
+def test_one_vacancy_from_three_records_keeps_the_reed_link(day1):
+    elevate = day1.by_title[("Junior Data Engineer", "Brightside Analytics Ltd")]
+    assert elevate["link"] == "https://www.reed.co.uk/jobs/x/90000001"
+    assert sorted(elevate["keys"]) == ["adzuna:9000000001", "adzuna:9000000002", "reed:90000001"]
+    assert elevate["queries"] == ["A1", "A2"]
+    assert len(elevate["also"]) == 2
+
+
+def test_reed_details_give_text_place_salary_contract_and_closing_date(day1):
+    key = ("Junior Data Engineer", "Brightside Analytics Ltd")
+    elevate = day1.by_title[key]
+    assert desc(day1, key).startswith("Role: Junior Data Engineer Location: Riverton, Westshire. Hybrid, 3 days")
+    assert "SQL and Python" in desc(day1, key) and "SQL and Python" not in elevate["snippet"]
+    assert (elevate["location"], elevate["salary"], elevate["contract"], elevate["expires"]) == (
+        "Riverton", "£35,000 - £40,000 per annum", "Permanent, full time", "2027-01-05")
+
+
+def test_no_adzuna_app_id_or_tracking_in_anything_written(day1):
+    for name, text in day1.written.items():
+        assert "APPID" not in text and "utm_source" not in text, name
+
+
+def test_lever_listed_kept_unlisted_marked_closed_dropped(day1):
+    by = day1.by_title
+    assert by[("Junior Data Engineer", "Fabrikam")]["status"] == "listed"
+    assert by[("Junior Analytics Engineer", "Fabrikam")]["status"] == "unlisted, check"
+    assert ("Junior Data Engineer, Pricing", "Fabrikam") not in by
+    assert by[("Data Engineer", "Fabrikam")]["posted"] == "2025-11-24"     # old, but on the employer's ATS
+    assert by[("Junior Data Engineer", "Fabrikam")]["location"] == "London (remote)"
+    assert all(c["status"] == "in feed" for c in day1.cands if not c["source"].startswith("lever"))
+
+
+def test_ashby_and_pinpoint(day1):
+    by = day1.by_title
+    assert by[("Associate Data Engineer", "Beta")]["location"] == "Birmingham (hybrid)"
+    assert ("Junior Data Engineer", "Beta") not in by                    # unlisted on Ashby
+    beta = by[("Associate Data Engineer", "Beta")]
+    assert beta["salary"] == "£35K – £42K" and beta["contract"] == "FullTime"
+    nas = by[("Junior Data Consultant", "Contoso")]
+    assert nas["posted"] == "unknown" and nas["snippet"] == "12-month programme for juniors."
+
+
+def test_greenhouse_and_teamtailor_give_the_whole_text(day1):
+    by = day1.by_title
+    assert by[("Junior Data Engineer", "Acme")]["snippet"] == "Build pipelines in dbt ."
+    assert desc(day1, ("Junior Data Engineer", "Acme")) == "Build pipelines in dbt ."
+    assert desc(day1, ("Junior Analytics Engineer", "Tailor")) == "dbt and SQL"
+    tailor = by[("Junior Analytics Engineer", "Tailor")]
+    assert tailor["location"] == "Birmingham, United Kingdom (hybrid)" and tailor["posted"] == "2026-11-24"
+    assert not by[("Junior Data Engineer", "Healthy Metrics")]["has_description"]   # Adzuna: snippet only
+
+
+def test_workable_one_job_in_two_cities_is_one_vacancy(day1):
+    wonka = day1.by_title[("Junior Data Engineer", "Wonka")]
+    assert wonka["link"] == "https://apply.workable.com/j/AB12CD34EF"
+    assert wonka["location"] == "Bristol, United Kingdom; Birmingham, United Kingdom"
+    assert wonka["snippet"] == "SQL and Python."
+
+
+def test_workable_experience_entry_level_reads_as_junior(day1):
+    entry = day1.by_title[("Data Analytics Engineer", "Wonka")]
+    assert entry["experience"] == "Entry level"
+    assert day1.got.index(("Data Analytics Engineer", "Wonka", "workable:wonka")) < \
+        day1.got.index(("Junior Data Engineer", "Brightside Analytics Ltd", "reed"))
+    assert day1.by_title[("Azure Data Engineer", "Wonka")]["experience"] == "Mid-Senior level"
+
+
+def test_reed_keeps_the_employers_own_link(day1):
+    assert day1.by_title[("Analytics Engineer", "Northern Co")]["employer_link"].startswith("https://jobs.lever.co/")
+    assert len(day1.cands) == 15
+
+
+def test_describe_prints_descriptions_by_number(day1):
+    elevate = day1.by_title[("Junior Data Engineer", "Brightside Analytics Ltd")]
+    healthy = day1.by_title[("Junior Data Engineer", "Healthy Metrics")]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        A.main([str(day1.root), "--data", str(day1.data), "--describe", "2026-11-26",
+                "--n", str(elevate["n"]), str(healthy["n"])])
+    out = buf.getvalue()
+    assert f"--- {elevate['n']}. Junior Data Engineer | Brightside Analytics Ltd | Riverton\nRole: Junior" in out
+    assert "no description in the file: open the page https://www.adzuna.co.uk/jobs/details/9000000003" in out
+
+
+# ---- day 2
+
+DAY2_GONE = {("Junior Data Engineer", "Acme"), ("Junior Data Engineer", "Healthy Metrics"),
+             ("Associate Data Engineer", "Beta"),                      # the three excluded
+             ("Analytics Engineer", "Northern Co"), ("Junior Data Engineer", "Fabrikam")}   # left the feed
+
+
+def test_day2_carries_every_vacancy_still_in_the_feed_with_its_first_date(day1, day2):
+    expected = set(day1.by_title) - DAY2_GONE
+    assert {(c["title"], c["company"]) for c in day2.cands} == expected
+    assert all(c["carried_from"] == "2026-11-26" for c in day2.cands)
+    assert f"0 new today, {len(expected)} carried (still in the feed)" in day2.text
+    assert day2.summary[0].endswith("trigger local run, not GitHub Actions")
+
+
+def test_day2_numbers_start_again(day2):
+    assert [c["n"] for c in day2.cands] == list(range(1, len(day2.cands) + 1))
+
+
+def test_day2_excluded_by_key_link_and_bare_id(day2):
+    assert "ATS:Acme greenhouse: returned 2, kept 0 (removed: excluded 1, not your role 1)" in day2.text
+    assert "ATS:Beta ashby: returned 1, kept 0 (removed: excluded 1)" in day2.text
+
+
+def test_day2_carried_reed_vacancy_keeps_its_details_without_asking_reed_again(day2):
+    assert not any("/api/1.0/jobs/" in u for u, _ in day2.net.calls)
+    e2 = next(c for c in day2.cands if c["company"] == "Brightside Analytics Ltd")
+    assert e2["has_description"] and (e2["location"], e2["salary"]) == ("Riverton", "£35,000 - £40,000 per annum")
+    assert day2.descs[e2["key"]].startswith("Role: Junior Data Engineer")
+
+
+def test_day2_seen_state(day2):
+    seen = day2.seen
+    assert seen["reed:90000001"]["first_seen"] == "2026-11-26" and seen["reed:90000001"]["last_seen"] == "2026-11-27"
+    assert seen["reed:2007"]["last_seen"] == "2026-11-26"
+    assert seen["lever:fabrikam:ddd-closed"]["status"] == "closed"
+    assert seen["lever:fabrikam:ccc-unlisted"]["status"] == "unlisted, check"
+    assert seen["lever:fabrikam:eee-unlisted"]["status"] == "unlisted, check"
+
+
+def test_day2_a_lever_posting_that_left_the_list_but_is_live(day2):
+    assert day2.seen["lever:fabrikam:bbb-listed"]["status"] == "unlisted, check"
+    assert day2.seen["lever:fabrikam:bbb-listed"]["last_seen"] == "2026-11-26"
+    assert "Lever check: Fabrikam, Junior Data Engineer: left the list, unlisted, check" in day2.text
+
+
+def test_day2_the_employer_added_on_day1_is_polled(day2):
+    assert "ATS:Northern Co lever: returned 0, kept 0" in day2.text
+
+
+def test_past_the_posting_age_a_vacancy_is_no_longer_carried(day1, day2, tmp_path):
+    S.save_state("seen", day2.seen, tmp_path)
+    A.collect(day1.root, date(2026, 12, 11), tmp_path, ENV, fetch=FakeNet(day2=True))
+    assert read(tmp_path / "candidates_2026-12-11.jsonl") == []
+
+
+# ---- other days and keys, each on a fresh checkout
+
+def test_monday_polls_inactive_employers_and_a_data_posting_makes_one_active(tmp_path):
+    root = make_checkout(tmp_path)
+    A.collect(root, date(2026, 11, 30), tmp_path / "data", ENV, fetch=FakeNet(day2=True))
+    assert {r["name"]: r for r in E.load(root)}["Sleepy"]["status"] == "active"
+
+
+def test_monday_runs_the_weekly_row(tmp_path):
+    net = FakeNet()
+    try:
+        A.collect(make_checkout(tmp_path), date(2026, 11, 30), tmp_path / "data", ENV, fetch=net)
+    except AssertionError:
+        pass   # the fake network has no answer for the weekly query; the request is what counts
+    assert any("associate+data+engineer" in u for u, _ in net.calls)
+
+
+def test_a_missing_key_skips_that_source_and_says_so(tmp_path):
+    summary = A.collect(make_checkout(tmp_path), DAY2, tmp_path / "data", {}, fetch=FakeNet())
+    assert any("skipped, no REED_API_KEY" in s for s in summary)
+    assert any("skipped, no ADZUNA_APP_ID" in s for s in summary)
+    assert any(s.startswith("ATS:Acme greenhouse: returned 2") for s in summary)   # the ATS boards still run
 
 
 def dej_item(slug, title, company, place, published, tags, months=None, salary=None, desc="<p>Full text.</p>",
@@ -537,7 +617,7 @@ DEJ = {"version": "https://jsonfeed.org/version/1.1", "items": [
 ]}
 
 
-def dej_checks():
+def test_dataengineeringjobs_feed():
     """dataengineeringjobs.co.uk: its JSON feed, read as a job board."""
     sources = """# test sources
 
@@ -574,7 +654,6 @@ def dej_checks():
         summary = A.collect(root, DAY1, data, env, fetch=net,
                             now=datetime(2026, 11, 26, 6, 47, tzinfo=ZoneInfo("Europe/London")))
         text = "\n".join(summary)
-        print(text)
         # Senior or Head of in the title and a non-data title are removed; the level tag only lowers
         assert ("A10 dataengineeringjobs: returned 7, kept 4 (removed: level in title 2, not your role 1)"
                 in text), text
@@ -628,7 +707,7 @@ def dej_checks():
         assert A.feed_gap("", "2026-11-26T06:47+00:00", 50) == "" and A.feed_gap("2026-11-26T00:00:00Z", "", 50) == ""
         assert A.feed_gap("2026-11-27T00:00:00Z", "2026-11-26T06:47+00:00", 49) == ""
 
-def trigger_checks():
+def test_trigger_line():
     """The first line of the summary says how the collection ran."""
     when = datetime(2026, 11, 27, 6, 49)
     assert A.collection_line({"GITHUB_EVENT_NAME": "workflow_dispatch"}, when) == \
@@ -637,17 +716,16 @@ def trigger_checks():
     assert A.collection_line({"GITHUB_EVENT_NAME": "push"}, when).endswith("trigger other (push)")
 
 
-def workflow_checks():
+def test_collect_workflow():
     """The workflow runs by hand only, commits nothing, keeps the state in the cache, runs every check first."""
-    wf = (HERE.parent / ".github" / "workflows" / "collect.yml").read_text()
+    wf = (REPO / ".github" / "workflows" / "collect.yml").read_text()
     on = wf[wf.index("\non:"):wf.index("\npermissions:")]
     assert "workflow_dispatch:" in on and "push:" not in on and "schedule:" not in on, on
     assert "contents: write" not in wf and "contents: read" in wf, wf
     assert "git commit" not in wf and "git push" not in wf, wf
     assert "actions/cache/restore@" in wf and "actions/cache/save@" in wf and "actions/upload-artifact@" in wf, wf
     assert "data/seen.json" in wf and "data/employers_state.json" in wf, wf
-    for test in ("test_collect.py", "test_collect_api.py", "test_state_store.py"):
-        assert f"python3 scripts/{test}" in wf, test
+    assert "pip install -r requirements-dev.txt" in wf and "python3 -m pytest" in wf, "every test runs first"
     assert wf.index("- name: Checks") < wf.index("- name: Collect\n"), "checks run before the collection"
     # the search comes from repository variables, written after the checks and before the collection
     assert wf.index("- name: Checks") < wf.index("- name: Your search settings") < wf.index("- name: Collect\n"), wf
@@ -655,14 +733,13 @@ def workflow_checks():
                       ("EMPLOYERS_CSV", "employers.csv"), ("CHECK_LINKS", "check_links.txt"), ("EXCLUDE", "exclude.txt")):
         assert "${{ vars.%s }}" % var in wf and f"write {name} \"${var}\"" in wf, var
     # every test suite also runs on each push and pull request, with no keys
-    ci = (HERE.parent / ".github" / "workflows" / "tests.yml").read_text()
+    ci = (REPO / ".github" / "workflows" / "tests.yml").read_text()
     assert "push:" in ci and "pull_request:" in ci and "secrets." not in ci, ci
-    for test in sorted(x.name for x in HERE.glob("test_*.py")):
-        assert f"python3 scripts/{test}" in ci, f"{test} is not in tests.yml"
+    assert "pip install -r requirements-dev.txt" in ci and "python3 -m pytest" in ci, ci
 
 
-def settings_checks():
-    """collector_settings.yaml over the example; the .example fallbacks of the other settings files."""
+def test_own_settings_over_the_example_checked_strictly():
+    """collector_settings.yaml over the example: an unknown key or a word for a number stops the run."""
     with tempfile.TemporaryDirectory() as tmp:
         root = example_checkout(tmp, own=False)
         s = CS.load(root)
@@ -706,10 +783,12 @@ def settings_checks():
         rx = CS.word_regex(["recruit*", "head of"])
         assert re.search(rx, "abc recruitment") and re.search(rx, "Head  of Data", re.I) and not re.search(rx, "headof")
 
+
+def test_other_settings_files_fall_back_to_their_examples():
     with tempfile.TemporaryDirectory() as tmp:
         root = example_checkout(tmp)
         CS.use(root)
-        repo = HERE.parent / "settings"
+        repo = REPO / "settings"
         # employers: the example until there is a list; changes go to employers.csv, never to the example
         shutil.copy(repo / "employers.example.csv", root / "settings")
         rows = E.load(root)
@@ -726,11 +805,13 @@ def settings_checks():
         (root / "settings" / "check_links.txt").write_text("https://jobs.lever.co/acme/1  # watch\n#x\n")
         assert A.check_links(root) == ["https://jobs.lever.co/acme/1"]
 
-    # setup: the repository's examples alone are not a search; the collection stops and says why
+
+def test_the_bare_examples_are_not_a_search_and_the_collection_stops():
+    """The repository's examples alone are not a search; the collection stops and says why."""
     with tempfile.TemporaryDirectory() as tmp:
         root = example_checkout(tmp, own=False)
         for name in ("search_sources.example.md", "employers.example.csv", "check_links.example.txt"):
-            shutil.copy(HERE.parent / "settings" / name, root / "settings")
+            shutil.copy(REPO / "settings" / name, root / "settings")
         assert not A.api_queries(root, DAY1), "the example runs a query"
         problems = A.setup_problems(root, CS.use(root), E.load(root))
         assert any("role_words" in m for m in problems) and any("nothing to search" in m for m in problems), problems
@@ -753,21 +834,25 @@ def settings_checks():
         assert E.is_role_work("Graduate Developer") and not E.is_role_work("Office Manager")
 
 
-def salary_checks():
-    """salary_min and salary_max: optional; a stated yearly salary outside them removes the vacancy."""
-    sr = A.salary_range
-    assert sr("35000-40000") == (35000, 40000)                        # Reed and Adzuna search results
-    assert sr("£35,000 - £40,000 per annum") == (35000, 40000)        # Reed details
-    assert sr("£35,000 - £40,000 per year") == (35000, 40000)         # dataengineeringjobs
-    assert sr("£35K – £42K • Offers Equity") == (35000, 42000)        # Ashby
-    assert sr("£30-35k") == (30000, 35000)                            # one k for both ends
-    assert sr("£45,000 + 10% bonus") == (45000, 45000)                # a percentage is not an amount
-    assert sr("Up to £50,000") == (None, 50000) and sr("From £40,000") == (40000, None)
+@pytest.mark.parametrize("text, expected", [
+    ("35000-40000", (35000, 40000)),                        # Reed and Adzuna search results
+    ("£35,000 - £40,000 per annum", (35000, 40000)),        # Reed details
+    ("£35,000 - £40,000 per year", (35000, 40000)),         # dataengineeringjobs
+    ("£35K – £42K • Offers Equity", (35000, 42000)),        # Ashby
+    ("£30-35k", (30000, 35000)),                            # one k for both ends
+    ("£45,000 + 10% bonus", (45000, 45000)),                # a percentage is not an amount
+    ("Up to £50,000", (None, 50000)),
+    ("From £40,000", (40000, None)),
     # nothing to compare: kept whatever the settings
-    for text in ("", None, "Competitive", "450-500", "£450 - £500 per day", "£25 per hour", "£3,000 a month",
-                 "£400/day", "30000-40000 (estimated by Adzuna)"):
-        assert sr(text) is None, text
+    ("", None), (None, None), ("Competitive", None), ("450-500", None), ("£450 - £500 per day", None),
+    ("£25 per hour", None), ("£3,000 a month", None), ("£400/day", None), ("30000-40000 (estimated by Adzuna)", None),
+])
+def test_salary_range_read_from_the_advert(text, expected):
+    assert A.salary_range(text) == expected
 
+
+def test_salary_filter():
+    """salary_min and salary_max: optional; a stated yearly salary outside them removes the vacancy."""
     with tempfile.TemporaryDirectory() as tmp:
         root = example_checkout(tmp)
         own = root / "settings" / "collector_settings.yaml"
@@ -806,7 +891,7 @@ def salary_checks():
                 assert said in str(e), e
 
 
-def same_day_rerun_checks():
+def test_same_day_rerun_is_idempotent():
     """Idempotence: running the collection again on the same day, with the same feeds, writes the same
     vacancies, descriptions and seen state, with no duplicates. The only change is that employers the
     first run added are polled by the second; a third run changes nothing at all."""
@@ -847,27 +932,33 @@ def same_day_rerun_checks():
         assert snapshot() == second, "a third run on the same day changed something"
 
 
-def employers_checks():
-    with tempfile.TemporaryDirectory() as tmp:
-        CS.use(example_checkout(tmp))
-    det = E.detect_ats
-    assert det("https://job-boards.eu.greenhouse.io/examplecorp/jobs/4000000001") == ("greenhouse", "examplecorp")
-    assert det("https://jobs.eu.lever.co/fabrikam/00000000-0000-4000-8000-000000000001") == ("lever-eu", "fabrikam")
-    assert det("https://jobs.lever.co/vandelay/e845b207") == ("lever", "vandelay")
-    assert det("https://jobs.ashbyhq.com/globex/39f3c25d?source=x") == ("ashby", "globex")
-    assert det("https://contoso.pinpointhq.com/postings/04a36fd1") == ("pinpoint", "contoso")
-    assert det("https://apply.workable.com/acme-data/j/2578B76EC8") == ("workable", "acme-data")
-    assert det("https://apply.workable.com/j/2578B76EC8") is None           # no account in the link
-    assert det("https://jobs.workable.com/view/58484111") is None
-    assert det("https://jobs.smartrecruiters.com/Initech1/744000000000001-data-engineer") == \
-        ("smartrecruiters", "initech1")
-    assert det("https://umbrella.teamtailor.com/jobs/1000002-junior-data-engineer") == ("teamtailor", "umbrella")
-    assert det("https://careers.hooli.example/jobs/1000003-data-engineering-academy") == \
-        ("teamtailor", "careers.hooli.example")
-    assert det("https://examplebank.wd3.myworkdayjobs.com/en-US/External/job/x") == \
-        ("workday", "examplebank.wd3.myworkdayjobs.com/en-US/External")
-    assert det("https://careers-examplecorp.icims.com/jobs/2905/job") == ("icims", "careers-examplecorp.icims.com")
-    assert det("https://www.linkedin.com/jobs/view/4000000099/") is None
+@pytest.fixture
+def example_settings(tmp_path):
+    return CS.use(example_checkout(tmp_path))
+
+
+@pytest.mark.parametrize("link, expected", [
+    ("https://job-boards.eu.greenhouse.io/examplecorp/jobs/4000000001", ("greenhouse", "examplecorp")),
+    ("https://jobs.eu.lever.co/fabrikam/00000000-0000-4000-8000-000000000001", ("lever-eu", "fabrikam")),
+    ("https://jobs.lever.co/vandelay/e845b207", ("lever", "vandelay")),
+    ("https://jobs.ashbyhq.com/globex/39f3c25d?source=x", ("ashby", "globex")),
+    ("https://contoso.pinpointhq.com/postings/04a36fd1", ("pinpoint", "contoso")),
+    ("https://apply.workable.com/acme-data/j/2578B76EC8", ("workable", "acme-data")),
+    ("https://apply.workable.com/j/2578B76EC8", None),                  # no account in the link
+    ("https://jobs.workable.com/view/58484111", None),
+    ("https://jobs.smartrecruiters.com/Initech1/744000000000001-data-engineer", ("smartrecruiters", "initech1")),
+    ("https://umbrella.teamtailor.com/jobs/1000002-junior-data-engineer", ("teamtailor", "umbrella")),
+    ("https://careers.hooli.example/jobs/1000003-data-engineering-academy", ("teamtailor", "careers.hooli.example")),
+    ("https://examplebank.wd3.myworkdayjobs.com/en-US/External/job/x",
+     ("workday", "examplebank.wd3.myworkdayjobs.com/en-US/External")),
+    ("https://careers-examplecorp.icims.com/jobs/2905/job", ("icims", "careers-examplecorp.icims.com")),
+    ("https://www.linkedin.com/jobs/view/4000000099/", None),
+])
+def test_ats_detected_from_a_link(example_settings, link, expected):
+    assert E.detect_ats(link) == expected
+
+
+def test_employers(example_settings):
     assert E.status_for("workday") == "manual" and E.status_for("teamtailor") == "active"
 
     rows = []
@@ -913,7 +1004,6 @@ def employers_checks():
               {"title": "Office Manager", "company": "Acme", "link": "https://linkedin.com/jobs/view/4000000205"}]
         assert E.without_ats(E.load(root), lk) == ["Initech: Data Engineer (FTC)"], E.without_ats(E.load(root), lk)
         cands.write_text("".join(json.dumps(x) + "\n" for x in lk))
-        import io, contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             E.main([str(root), "--add-from", str(cands), "--today", "2026-11-27"])
@@ -935,7 +1025,3 @@ def employers_checks():
         assert E.add_by_link(rows, "Acme", "https://jobs.lever.co/acme", date(2026, 11, 27),
                              title="Office Manager") == (None, "not your work")
         assert E.same_name("Globex Ltd", "Globex") and not E.same_name("Globex", "Glob")
-
-
-if __name__ == "__main__":
-    main()

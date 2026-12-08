@@ -45,7 +45,7 @@ Output: data/candidates_<date>.jsonl (vacancies in today's feed first seen
 today, and those carried from earlier days while they stay in the feed, within
 the posting age), data/descriptions_<date>.jsonl and data/summary_<date>.txt
 (one line per source: returned, kept; employers added or changed today).
-Checks in scripts/test_collect_api.py.
+Tests in tests/test_collect_api.py.
 """
 
 import argparse

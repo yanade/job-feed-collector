@@ -234,13 +234,13 @@ Once you have `profile/`, `--profile examples/alex` runs the demo again.
 ## Tests
 
 ```bash
-python3 scripts/test_collect.py
-python3 scripts/test_collect_api.py
-python3 scripts/test_state_store.py
-python3 scripts/test_profile_store.py
-python3 scripts/test_schema_check.py
-python3 scripts/test_pipeline.py
+pip install -r requirements-dev.txt
+python3 -m pytest
 ```
+
+The tests live in `tests/` and use pytest. pytest is only for the tests: the scripts themselves still need
+nothing beyond the standard library. One file: `python3 -m pytest tests/test_pipeline.py`; one test:
+`python3 -m pytest -k same_day_rerun`.
 
 Made-up data and a fake network: no keys and no AI. They include a same-day rerun: collecting twice on one
 day writes the same vacancies, descriptions and state, with no duplicates. Agent output is written by hand in the tests. They
@@ -251,7 +251,8 @@ runs the agents and costs tokens.
 
 | Path | What |
 |---|---|
-| `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) and their tests |
+| `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
+| `tests/` | The tests (pytest), one file per script |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |

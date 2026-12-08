@@ -399,7 +399,7 @@ scripts/pipeline.py                    # prepare, check-profile, check-analysis,
                                        # check-judge, decide, eval
 scripts/profile_store.py               # reads manifest + markdown IDs
 scripts/schema_check.py                # stdlib validator for the JSON Schema subset we use
-scripts/test_pipeline.py, test_profile_store.py, test_schema_check.py
+tests/test_pipeline.py, test_profile_store.py, test_schema_check.py   # pytest
 templates/profile/profile.example.toml
 templates/profile/experience/_template/{knowledge.md,bullets.md}
 examples/alex/                         # fictional demo candidate, complete
