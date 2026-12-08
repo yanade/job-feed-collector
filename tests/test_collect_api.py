@@ -17,8 +17,11 @@ import collect_api as A
 import collector_settings as CS
 import employers as E
 import output_check as O
+import search_setup as SETUP
 import state_store as S
+import vacancy_rules as RULES
 from conftest import REPO
+from sources import dataengineeringjobs as DEJOBS
 
 DAY1, DAY2 = date(2026, 11, 26), date(2026, 11, 27)   # Thursday, Friday
 
@@ -651,7 +654,7 @@ def test_dataengineeringjobs_feed():
 
         def __call__(self, url, headers=None):
             self.calls.append(url)
-            if url == A.DEJ_FEED:
+            if url == DEJOBS.DEJ_FEED:
                 return 200, url, json.dumps(self.feed)
             if url.startswith("https://api.adzuna.com/"):
                 return 200, url, json.dumps({"results": adz if "/search/1?" in url else []})
@@ -671,7 +674,7 @@ def test_dataengineeringjobs_feed():
         assert ("A10 dataengineeringjobs: returned 7, kept 4 (removed: level in title 2, not your role 1)"
                 in text), text
         assert "warning" not in text, text           # first read: nothing to compare with
-        assert net.calls.count(A.DEJ_FEED) == 1, net.calls
+        assert net.calls.count(DEJOBS.DEJ_FEED) == 1, net.calls
         cands = read(data / "candidates_2026-11-26.jsonl")
         got = [(c["title"], c["company"], c["source"]) for c in cands]
         # the junior tag first; mid in the middle; director last (lowered, not removed)
@@ -705,7 +708,7 @@ def test_dataengineeringjobs_feed():
             return {"items": [dej_item("analytics-engineer-y-leeds", "Analytics Engineer", "Y", "Bristol",
                                        f"{day}T12:00:00+00:00", ["mid"])]
                     + [dej_item(f"office-manager-{i}", "Office Manager", "Z", "Bristol", f"{day}T09:00:00+00:00", [])
-                       for i in range(A.DEJ_FEED_SIZE - 1)]}
+                       for i in range(DEJOBS.DEJ_FEED_SIZE - 1)]}
         summary = A.collect(root, date(2026, 11, 30), data, env, fetch=Net(full("2026-11-30")),
                             now=datetime(2026, 11, 30, 5, 31, tzinfo=ZoneInfo("Europe/London")))
         text = "\n".join(summary)
@@ -717,8 +720,8 @@ def test_dataengineeringjobs_feed():
             summary = A.collect(root, date(2026, 12, 1), data, env, fetch=Net(feed),
                                 now=datetime(2026, 12, 1, 5, 31, tzinfo=ZoneInfo("Europe/London")))
             assert "warning" not in "\n".join(summary), summary
-        assert A.feed_gap("", "2026-11-26T06:47+00:00", 50) == "" and A.feed_gap("2026-11-26T00:00:00Z", "", 50) == ""
-        assert A.feed_gap("2026-11-27T00:00:00Z", "2026-11-26T06:47+00:00", 49) == ""
+        assert DEJOBS.feed_gap("", "2026-11-26T06:47+00:00", 50) == "" and DEJOBS.feed_gap("2026-11-26T00:00:00Z", "", 50) == ""
+        assert DEJOBS.feed_gap("2026-11-27T00:00:00Z", "2026-11-26T06:47+00:00", 49) == ""
 
 def test_trigger_line():
     """The first line of the summary says how the collection ran."""
@@ -814,9 +817,9 @@ def test_other_settings_files_fall_back_to_their_examples():
         assert [r["name"] for r in E.load(root)][-1] == "Acme"
         # check links: the example has comments only
         shutil.copy(repo / "check_links.example.txt", root / "settings")
-        assert A.check_links(root) == []
+        assert SETUP.check_links(root) == []
         (root / "settings" / "check_links.txt").write_text("https://jobs.lever.co/acme/1  # watch\n#x\n")
-        assert A.check_links(root) == ["https://jobs.lever.co/acme/1"]
+        assert SETUP.check_links(root) == ["https://jobs.lever.co/acme/1"]
 
 
 def test_the_bare_examples_are_not_a_search_and_the_collection_stops():
@@ -825,8 +828,8 @@ def test_the_bare_examples_are_not_a_search_and_the_collection_stops():
         root = example_checkout(tmp, own=False)
         for name in ("search_sources.example.md", "employers.example.csv", "check_links.example.txt"):
             shutil.copy(REPO / "settings" / name, root / "settings")
-        assert not A.api_queries(root, DAY1), "the example runs a query"
-        problems = A.setup_problems(root, CS.use(root), E.load(root))
+        assert not SETUP.api_queries(root, DAY1), "the example runs a query"
+        problems = SETUP.setup_problems(root, CS.use(root), E.load(root))
         assert any("role_words" in m for m in problems) and any("nothing to search" in m for m in problems), problems
         try:
             A.collect(root, DAY1, Path(tmp) / "data", {}, fetch=lambda *a, **k: (_ for _ in ()).throw(AssertionError("fetched")))
@@ -838,7 +841,7 @@ def test_the_bare_examples_are_not_a_search_and_the_collection_stops():
         (root / "settings" / "search_sources.md").write_text(
             "## A. API sources\n\n| ID | Source | Set | Query | Where |\n|---|---|---|---|---|\n"
             "| A1 | Reed | daily |  | UK |\n| A2 | Adzuna | daily | `junior developer` | UK |\n")
-        problems = A.setup_problems(root, CS.use(root), [])
+        problems = SETUP.setup_problems(root, CS.use(root), [])
         assert problems == ["search_sources.md row A1 (reed) runs but has no query"], problems
         # role words alone, with no subject words, decide the role; work words fall back to them
         import re
@@ -861,7 +864,7 @@ def test_the_bare_examples_are_not_a_search_and_the_collection_stops():
     ("£25 per hour", None), ("£3,000 a month", None), ("£400/day", None), ("30000-40000 (estimated by Adzuna)", None),
 ])
 def test_salary_range_read_from_the_advert(text, expected):
-    assert A.salary_range(text) == expected
+    assert RULES.salary_range(text) == expected
 
 
 def test_salary_filter():
@@ -872,27 +875,27 @@ def test_salary_filter():
         # left empty (the example): off
         s = CS.use(root)
         assert s.salary_min is None and s.salary_max is None, s
-        assert A.salary_reason("10000-12000") == "" and A.salary_reason("200000-250000") == ""
+        assert RULES.salary_reason("10000-12000") == "" and RULES.salary_reason("200000-250000") == ""
         # set: "30,000" reads as a number; only one of the two may be set
         own.write_text(OWN_SETTINGS + "salary_min: 30,000\nsalary_max:\n")
         s = CS.use(root)
         assert (s.salary_min, s.salary_max) == (30000, None), s
-        assert A.salary_reason("200000-250000") == ""
+        assert RULES.salary_reason("200000-250000") == ""
         own.write_text(OWN_SETTINGS + "salary_min: 30000\nsalary_max: 60000\n")
         CS.use(root)
         # removed only when all of the stated salary is outside: a range that reaches in is kept
-        assert A.salary_reason("20000-25000") == "salary below salary_min"
-        assert A.salary_reason("25000-32000") == ""
-        assert A.salary_reason("£65K – £80K") == "salary above salary_max"
-        assert A.salary_reason("£55,000 - £70,000 per annum") == ""
-        assert A.salary_reason("Up to £28,000") == "salary below salary_min"
-        assert A.salary_reason("Up to £90,000") == ""                  # its low end is not stated
-        assert A.salary_reason("£300 - £400 per day") == "" and A.salary_reason("") == ""
+        assert RULES.salary_reason("20000-25000") == "salary below salary_min"
+        assert RULES.salary_reason("25000-32000") == ""
+        assert RULES.salary_reason("£65K – £80K") == "salary above salary_max"
+        assert RULES.salary_reason("£55,000 - £70,000 per annum") == ""
+        assert RULES.salary_reason("Up to £28,000") == "salary below salary_min"
+        assert RULES.salary_reason("Up to £90,000") == ""                  # its low end is not stated
+        assert RULES.salary_reason("£300 - £400 per day") == "" and RULES.salary_reason("") == ""
         # the reason reaches the summary like any other removal
         v = {"key": "reed:1", "title": "Junior Data Engineer", "company": "Acme", "link": "https://example.com/1",
              "posted": "2026-11-25", "snippet": "", "salary": "20000-25000"}
-        assert A.removal_reason(v, DAY1, 14, []) == "salary below salary_min"
-        assert A.removal_reason(v | {"salary": ""}, DAY1, 14, []) == ""
+        assert RULES.removal_reason(v, DAY1, 14, []) == "salary below salary_min"
+        assert RULES.removal_reason(v | {"salary": ""}, DAY1, 14, []) == ""
         # wrong values stop the run
         for bad, said in (("salary_min: plenty\n", "salary_min"), ("salary_max: 30k\n", "salary_max"),
                           ("salary_min: 60000\nsalary_max: 30000\n", "above salary_max")):
