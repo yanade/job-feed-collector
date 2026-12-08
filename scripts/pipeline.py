@@ -51,12 +51,19 @@ REPO = HERE.parent
 SCHEMAS = REPO / "pipeline" / "schemas"
 WORK_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 HEADER_KEYS = ("Company", "Location", "Link", "Source")
-RESULT_VERSION = 2
-LOGISTICS = ("location", "work_mode", "salary", "right_to_work")   # categories never scored as skills
+RESULT_VERSION = 3
+# Categories never scored as skills. Code checks them against the profile (logistics()); the Scorer
+# gives conflicts only for role and hard_no.
+LOGISTICS = ("location", "work_mode", "salary", "right_to_work")
 FORCED_HARD = ("right_to_work", "hard_no")                       # conflicts always hard
 STATUS_SHARE = {"met": 1, "missing": 0, "unknown": 0}             # partial: weights.partial_factor
 IMPORTANCE_RANK = {"minor": 0, "standard": 1, "core": 2}
 UNKNOWN_LIMIT = 0.2                                               # unknown weight share that is uncertain
+# Salary periods compared with search.min_salary (yearly): month x 12. A day or hour rate is not
+# turned into a year: the number of working days is a guess, so it stays unknown.
+YEARLY = {"year": 1, "month": 12}
+CURRENCY_ALIASES = {"£": "gbp", "pound": "gbp", "pounds": "gbp", "€": "eur", "euro": "eur", "euros": "eur",
+                    "$": "usd", "us$": "usd"}
 COUNTRY_ALIASES = {"united kingdom": "uk", "great britain": "uk", "britain": "uk", "england": "uk",
                    "scotland": "uk", "wales": "uk", "northern ireland": "uk", "gb": "uk",
                    "united states": "us", "united states of america": "us", "usa": "us"}
@@ -229,7 +236,9 @@ def match_errors(m, a, items, target_roles=None):
     errors = []
     targets = [norm(r) for r in (target_roles or [])]
     for c in m["conflicts"]:
-        if c["field"] == "role" and not targets:
+        if c["field"] in LOGISTICS:
+            errors.append(f"conflicts: {c['field']} is checked by code from analysis.json; leave it out")
+        elif c["field"] == "role" and not targets:
             errors.append("conflicts: role needs search.target_roles in the profile; there are none")
         elif c["field"] == "role" and norm(a["role"]["text"]) in targets:
             errors.append(f"conflicts: role {a['role']['text']!r} is one of your target roles, not a conflict")
@@ -278,6 +287,105 @@ def shown_profile(profile_dir):
     return str(shown.relative_to(REPO) if shown.is_relative_to(REPO) else shown)
 
 
+# ---- logistics: checked by code, never by an agent
+
+def currency_key(text):
+    t = norm(text or "")
+    return CURRENCY_ALIASES.get(t, t)
+
+
+def logistics(a, search, overridden=()):
+    """Each logistics field of the advert against the profile's search settings:
+    [{field, status, severity (conflicts only), note}], status compatible | conflict | unknown.
+    Unknown is its own answer: when the advert does not say, nothing is assumed either way.
+    A conflict on a field whose gate the person overrode is soft: they accepted it."""
+    lg = a["logistics"]
+    out = []
+
+    def add(field, status, note, severity=None):
+        item = {"field": field, "status": status, "note": note}
+        if status == "conflict":
+            item["severity"] = "soft" if field in overridden else severity
+            if field in overridden:
+                item["note"] += " (gate overridden by the person)"
+        out.append(item)
+
+    # right to work
+    allowed = {country_key(c) for c in search["right_to_work"]}
+    country, sponsor = lg["country"], lg["sponsorship"]
+    inside = bool(country) and country_key(country) in allowed
+    if sponsor == "offered":
+        add("right_to_work", "compatible", "the advert offers sponsorship")
+    elif sponsor == "not_offered" and (search["needs_sponsorship"] or (country and not inside)):
+        why = "you need sponsorship" if search["needs_sponsorship"] else f"the job is in {country}, outside {search['right_to_work']}"
+        add("right_to_work", "conflict", f"{why}, and the advert says sponsorship is not offered", "hard")
+    elif inside and not search["needs_sponsorship"]:
+        add("right_to_work", "compatible", f"the job is in {country}, in your right_to_work")
+    elif not country:
+        add("right_to_work", "unknown", "the advert does not say the country")
+    else:
+        add("right_to_work", "unknown", f"the job is in {country}; the advert does not say whether it sponsors"
+            + (" and you need sponsorship" if search["needs_sponsorship"] else f", and {country} is outside "
+               f"{search['right_to_work']}"))
+
+    # location: only an office has one
+    mode, days = lg["work_mode"], lg["office_days_per_week"]
+    office = mode in ("onsite", "hybrid") or (days or 0) >= 1
+    places = [p for p in search["locations"] if norm(p) != "remote"]
+    if mode == "remote" and not (days or 0):
+        add("location", "compatible", "fully remote")
+    elif not office:
+        add("location", "unknown", "the advert does not say whether there is an office to attend")
+    elif not lg["locations"]:
+        add("location", "unknown", f"{mode} work, but the advert names no office town")
+    elif in_places(lg, places):
+        add("location", "compatible", f"office in {', '.join(lg['locations'])}, in your locations {places}")
+    elif search["relocate"]:
+        add("location", "conflict", f"office in {', '.join(lg['locations'])}, outside your locations {places}; "
+            "you would relocate", "soft")
+    elif mode == "hybrid" and days is None:
+        # the gate lets this pass: how often the office is needed is not said
+        add("location", "conflict", f"hybrid with an office in {', '.join(lg['locations'])}, outside your "
+            f"locations {places}; office days not stated", "soft")
+    else:
+        add("location", "conflict", f"office in {', '.join(lg['locations'])}, outside your locations {places}, "
+            "and relocate is false", "hard")
+
+    # work mode and office days, one field
+    accepted, most = search["work_modes"], search["max_office_days"]
+    if mode == "unclear":
+        add("work_mode", "unknown", "the advert does not say remote, hybrid or on site")
+    elif mode not in accepted:
+        add("work_mode", "conflict", f"{mode}; your work modes are {accepted}", "soft")
+    elif days is not None and days > most:
+        add("work_mode", "conflict", f"{days} office days a week; you accept up to {most}", "soft")
+    elif mode == "hybrid" and days is None and most < 5:
+        add("work_mode", "unknown", f"hybrid, office days not stated; you accept up to {most}")
+    else:
+        add("work_mode", "compatible", mode + (f", {days} office days a week" if days else ""))
+
+    # salary against search.min_salary (yearly, in search.salary_currency)
+    s, floor, cur = lg["salary"], search["min_salary"], search["salary_currency"]
+    top = s["max"] if s["max"] is not None else s["min"]
+    if floor <= 0:
+        add("salary", "compatible", "no minimum salary in your profile")
+    elif top is None:
+        add("salary", "unknown", "no salary in the advert")
+    elif s["period"] not in YEARLY:
+        add("salary", "unknown", f"a rate per {s['period'] or 'unstated period'}; not compared with your "
+            f"yearly minimum {cur} {floor:,}")
+    elif s["currency"] and currency_key(s["currency"]) != currency_key(cur):
+        add("salary", "unknown", f"in {s['currency']}; your minimum is in {cur}, not converted")
+    else:
+        yearly = top * YEARLY[s["period"]]
+        shown = f"up to {cur} {yearly:,.0f} a year" + ("" if s["period"] == "year" else f" ({s['period']} x 12)")
+        if yearly < floor:
+            add("salary", "conflict", f"{shown}, below your minimum {cur} {floor:,}", "soft")
+        else:
+            add("salary", "compatible", f"{shown}, at or above your minimum {cur} {floor:,}")
+    return out
+
+
 # ---- stage 0: gates
 
 def level_gap(real, levels):
@@ -294,6 +402,14 @@ def below_levels(real, levels):
 def country_key(text):
     t = norm(text).rstrip(".")
     return COUNTRY_ALIASES.get(t, t)
+
+
+def in_places(lg, places):
+    """The advert's office is in one of the places: a town named in it, or a country (UK) that is the
+    job's country."""
+    if lg["country"] and any(country_key(p) == country_key(lg["country"]) for p in places):
+        return True
+    return any(has_words(p, loc) or has_words(loc, p) for p in places for loc in lg["locations"])
 
 
 def has_words(phrase, text):
@@ -327,7 +443,7 @@ def gates(a, search, advert):
     office = lg["work_mode"] == "onsite" or (lg["office_days_per_week"] or 0) >= 1
     places = [p for p in search["locations"] if norm(p) != "remote"]
     if office and lg["locations"] and not search["relocate"]:
-        if not any(has_words(p, loc) or has_words(loc, p) for p in places for loc in lg["locations"]):
+        if not in_places(lg, places):
             fired.append({"gate": "location",
                           "reason": f"office presence in {', '.join(lg['locations'])}, not in your "
                                     f"locations {places}, and relocate is false"})
@@ -348,12 +464,15 @@ def run_gate(work, work_id, profile_dir, override=False):
     if fired and not override:
         features = dict.fromkeys(FEATURES)
         features["level_gap"] = level_gap(a["level"]["real"], search["levels"])
+        checks = logistics(a, search)
+        features["logistics_unknown"] = sum(c["status"] == "unknown" for c in checks)
         hard = [f"{g['gate']}: {g['reason']}" for g in fired]
         result = {"schema_version": RESULT_VERSION, "work_id": work_id, "profile": shown_profile(profile_dir),
                   "stage": "gate", "verdict": "skip", "formula_verdict": "skip", "score": None,
                   "certain": True, "uncertain_reasons": [], "gates": fired, "gate_overridden": False,
                   "conflicts": [{"field": g["gate"], "severity": "hard", "note": g["reason"], "by": "gate"}
                                 for g in fired],
+                  "logistics": checks,
                   "hard_conflicts": hard, "core_missing": [], "reasons": [f"stopped at the gate: {h}" for h in hard],
                   "features": features, "auto_skip_allowed": bool(scoring["auto_skip_hard_conflicts"]),
                   "judge": None}
@@ -364,14 +483,15 @@ def run_gate(work, work_id, profile_dir, override=False):
 # ---- stage 2: aggregation
 
 FEATURES = ("fit", "score", "core_missing", "essential_met_share", "desirable_met_share", "unknown_share",
-            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict", "steps_to_change")
+            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict", "steps_to_change",
+            "logistics_unknown")
 ROLE_CONFLICT = {None: 0, "soft": 1, "hard": 2}                    # the feature: none, a neighbour, another line
 # One step of a status: what a second Scorer run could plausibly say instead.
 STEPS_SHOWN = 2                                                    # steps tried for the report and the feature
 NEXT_STATUS = {"met": ("partial",), "partial": ("met", "missing"), "missing": ("partial",), "unknown": ("partial",)}
 
 
-def steps_to_change(a, m, manifest, verdict, limit):
+def steps_to_change(a, m, manifest, verdict, limit, overridden=()):
     """The fewest status steps (on different requirements, at most limit) that change the formula
     verdict, as (count, [(req_id, from, to)], new verdict); None when the verdict holds."""
     scored = {r["id"] for r in a["requirements"] if r["category"] not in LOGISTICS}
@@ -384,14 +504,15 @@ def steps_to_change(a, m, manifest, verdict, limit):
             new = {s[0]: s[2] for s in combo}
             m2 = {"assessments": [{**x, "status": new.get(x["req_id"], x["status"])} for x in m["assessments"]],
                   "conflicts": m["conflicts"]}
-            v = aggregate(a, m2, manifest, robust=False)["verdict"]
+            v = aggregate(a, m2, manifest, robust=False, overridden=overridden)["verdict"]
             if v != verdict:
                 return k, list(combo), v
     return None
 
 
-def aggregate(a, m, manifest, robust=True):
-    """Score, formula verdict, certainty and features from the analysis, the match and the profile."""
+def aggregate(a, m, manifest, robust=True, overridden=()):
+    """Score, formula verdict, certainty and features from the analysis, the match and the profile.
+    overridden: the gates the person overrode; their logistics conflicts count as soft."""
     search, scoring = manifest["search"], manifest["scoring"]
     w = scoring["weights"]
     status = {x["req_id"]: x["status"] for x in m["assessments"]}
@@ -414,6 +535,10 @@ def aggregate(a, m, manifest, robust=True):
 
     conflicts = [{"field": c["field"], "severity": "hard" if c["field"] in FORCED_HARD else c["severity"],
                   "note": c["note"], "by": "scorer"} for c in m["conflicts"]]
+    checks = logistics(a, search, overridden)
+    conflicts += [{"field": c["field"], "severity": c["severity"], "note": c["note"], "by": "code"}
+                  for c in checks if c["status"] == "conflict"]
+    unknown_logistics = [c for c in checks if c["status"] == "unknown"]
     real = a["level"]["real"]
     gap = level_gap(real, search["levels"])
     if gap is not None and gap > 0:
@@ -454,7 +579,7 @@ def aggregate(a, m, manifest, robust=True):
                              f"your target roles {search['target_roles']}")
     change = None
     if robust and not hard:
-        change = steps_to_change(a, m, manifest, verdict, STEPS_SHOWN)
+        change = steps_to_change(a, m, manifest, verdict, STEPS_SHOWN, overridden)
         if change and change[0] <= w["uncertainty_steps"]:
             k, combo, other = change
             what = ", ".join(f"{i} {s} -> {n}" for i, s, n in combo)
@@ -472,6 +597,9 @@ def aggregate(a, m, manifest, robust=True):
         reasons.append(f"role {a['role']['text']!r} is a neighbour of your target roles, not one of them "
                        "(verdict at most stretch)")
     reasons += [f"soft conflict: {c['field']}: {c['note']}" for c in soft]
+    if unknown_logistics:
+        reasons.append("not checked, the advert does not say enough: "
+                       + "; ".join(f"{c['field']} ({c['note']})" for c in unknown_logistics))
     if robust and not hard:
         if change:
             k, combo, other = change
@@ -486,9 +614,10 @@ def aggregate(a, m, manifest, robust=True):
                 "desirable_met_share": share([r for r in scored if r["kind"] == "desirable"]),
                 "unknown_share": round(unknown_share, 3), "soft_conflicts": len(soft),
                 "hard_conflicts": len(hard), "level_gap": gap, "role_conflict": ROLE_CONFLICT[role],
-                "steps_to_change": change[0] if change else None}
+                "steps_to_change": change[0] if change else None,
+                "logistics_unknown": len(unknown_logistics)}
     return {"verdict": verdict, "formula_verdict": verdict, "score": score, "certain": not uncertain,
-            "uncertain_reasons": uncertain, "conflicts": conflicts,
+            "uncertain_reasons": uncertain, "conflicts": conflicts, "logistics": checks,
             "hard_conflicts": [f"{c['field']}: {c['note']}" for c in hard], "core_missing": core_missing,
             "reasons": reasons, "features": features,
             "auto_skip_allowed": bool(hard) and bool(scoring["auto_skip_hard_conflicts"])}
@@ -518,7 +647,9 @@ def check_match(work, work_id, profile_dir):
     (folder / "judge.json").unlink(missing_ok=True)
     result = {"schema_version": RESULT_VERSION, "work_id": work_id, "profile": shown_profile(profile_dir),
               "stage": "formula", "gates": g["fired"], "gate_overridden": bool(g["fired"]),
-              **aggregate(a, m, profile["manifest"]), "judge": None}
+              **aggregate(a, m, profile["manifest"],
+                          overridden={x["gate"] for x in g["fired"]} if g["override"] else ()),
+              "judge": None}
     write_result(folder, a, m, result, profile["items"])
     return result
 
@@ -654,6 +785,10 @@ def report(meta, a, m, result, items):
         lines += ["## Requirements", "", "| ID | Requirement | Weight |", "|---|---|---|"]
         lines += [f"| {r['id']} | {cell(r['text'])} | "
                   f"{'not scored' if r['category'] in LOGISTICS else r['importance']} |" for r in a["requirements"]]
+    if result.get("logistics"):
+        lines += ["", "## Logistics (checked by code)", "", "| Field | Status | Note |", "|---|---|---|"]
+        lines += [f"| {c['field']} | {c['status'] + (' (' + c['severity'] + ')' if c['status'] == 'conflict' else '')}"
+                  f" | {cell(c['note'])} |" for c in result["logistics"]]
     if m and result["conflicts"]:
         lines += ["", "## Conflicts", "", "| Field | Severity | From | Note |", "|---|---|---|---|"]
         lines += [f"| {c['field']} | {c['severity']} | {c['by']} | {cell(c['note'])} |" for c in result["conflicts"]]
@@ -817,7 +952,8 @@ def profile_status(profile_dir):
         mine = [i["kind"] for i in items if i["entry"] == prefix]
         parts = [f"{mine.count('fact')} facts, {mine.count('bullet')} bullets, {mine.count('dont')} do-not-say"]
         interview = profile["interviews"].get(prefix)
-        parts.append(f"interview: {len(interview['open'])} open questions" if interview else "no interview")
+        parts.append(f"interview: {len(interview['open'])} open questions, {len(interview['later'])} to ask later"
+                     if interview else "no interview")
         try:
             audit_path = entry_dir(profile, prefix) / "audit.json"
         except Failed:

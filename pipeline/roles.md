@@ -10,9 +10,9 @@ Placeholders: `<work>` is `work/<work_id>`, `<profile>` is the profile folder th
 |---|---|---|---|---|---|
 | Coordinator | main session | script output, `report.md` | nothing of the agents' | runs the steps, shows CP1 | below |
 | Vacancy Analyst | sonnet | `vacancy.md` | `analysis.json` | what the advert asks, how important each part is, level, logistics | [vacancy-analyst.md](../.claude/agents/vacancy-analyst.md) |
-| Match Scorer | opus | `analysis.json`, profile | `match.json` | how far the profile covers each requirement; real conflicts | [match-scorer.md](../.claude/agents/match-scorer.md) |
+| Match Scorer | opus | `analysis.json`, profile | `match.json` | how far the profile covers each requirement; a role conflict | [match-scorer.md](../.claude/agents/match-scorer.md) |
 | Verdict Judge | opus, only when uncertain | the whole case, `search` | `judge.json` | what to do with a borderline case, and why | [verdict-judge.md](../.claude/agents/verdict-judge.md) |
-| Code (`pipeline.py`) | none | all of the above | `gate.json`, `result.json`, `report.md`, decisions | gates, all checks, score, verdict, certainty | [scripts/pipeline.py](../scripts/pipeline.py) |
+| Code (`pipeline.py`) | none | all of the above | `gate.json`, `result.json`, `report.md`, decisions | gates, logistics, all checks, score, verdict, certainty | [scripts/pipeline.py](../scripts/pipeline.py) |
 | Person | | `report.md` | the decision | apply or skip at CP1 | |
 
 ## Coordinator (the main Claude Code session)

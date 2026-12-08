@@ -1,5 +1,7 @@
 # Job Feed Collector
 
+[![Tests](https://github.com/yanade/job-feed-collector/actions/workflows/tests.yml/badge.svg)](https://github.com/yanade/job-feed-collector/actions/workflows/tests.yml)
+
 A template for a job search you run yourself: collect open vacancies every day, build a full candidate
 profile with an AI interviewer that starts from your old CV and asks about everything the CV leaves
 out, and let AI agents check each vacancy against that profile, with code, not the AI, deciding the
@@ -14,6 +16,39 @@ decision on your first real vacancy.
 
 This is the public, cleaned version of a private project from my own job search. Why I built it, what
 went wrong in the first version and how I worked with AI: [BACKGROUND.md](BACKGROUND.md).
+
+## Quick start (5 minutes, no keys, no AI)
+
+You need Python 3.12 and git. Nothing here calls an API or an AI model.
+
+```bash
+git clone https://github.com/yanade/job-feed-collector.git
+cd job-feed-collector
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+All tests pass in about a second: made-up data and a fake network. Then check the demo candidate and
+take one demo advert through the code steps of the pipeline:
+
+```bash
+python3 scripts/pipeline.py check-profile
+python3 scripts/pipeline.py prepare --file examples/vacancies/kestrel.md --id demo-kestrel
+cp examples/sample-output/demo-kestrel/*.json work/demo-kestrel/
+python3 scripts/pipeline.py check-analysis demo-kestrel
+python3 scripts/pipeline.py gate demo-kestrel
+python3 scripts/pipeline.py check-match demo-kestrel
+```
+
+Without a `profile/` folder the pipeline uses the invented demo candidate in `examples/alex/`. The `cp`
+line stands in for the two agents: `examples/sample-output/` holds a hand-written version of what the
+Vacancy Analyst and the Match Scorer write. Code checks every quote and cited ID, runs the gates and the
+logistics, and computes the score and the verdict: `match ok: apply 97/100, certain`. Read the result in
+`work/demo-kestrel/report.md`.
+
+Next: run the agents themselves on the demo (`/vacancy` in Claude Code, [below](#try-it-on-the-demo-candidate)),
+or set up your own search and keys ([Running it](#running-it)), or follow
+[docs/getting_started.md](docs/getting_started.md) from your own copy to your first real decision.
 
 ## How it works
 
@@ -66,12 +101,18 @@ dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons
    search at all, it stops before any request and lists what is missing.
 2. **Collects** from every source that runs today and from the feeds of your employers.
 3. **Cleans and filters**: titles above your level, roles that are not yours, places outside yours,
-   adverts older than the configured age, training courses posing as jobs, sites you never use,
+   adverts older than the configured age, a stated yearly salary wholly outside your optional range
+   (no salary, a day rate or an estimate is kept), training courses posing as jobs, sites you never use,
    vacancies you excluded, and duplicates of one vacancy on several sites.
 4. **Remembers** the vacancies seen before and the last check of each employer feed, so a vacancy still
    in its feed is carried over, not shown as new.
 5. **Writes** `data/candidates_<date>.jsonl` (your level first), `summary_<date>.txt` and
    `descriptions_<date>.jsonl`. On GitHub `data/` is uploaded as the run's artifact.
+6. **Checks its own output** before saving what it remembers (`scripts/output_check.py`): every line
+   against `pipeline/schemas/candidate.schema.json` and `description.schema.json`, numbers 1..N, no
+   vacancy key twice, real dates and none after the day, a description for exactly the candidates marked
+   `has_description`. A failed check stops the run and the state is not saved, so the next run collects
+   the day again. By hand: `python3 scripts/output_check.py data 2026-12-04`.
 
 ### Your search
 
@@ -82,7 +123,7 @@ variable to its file before the run.
 
 | Repository variable | Local file | Example | What it sets |
 |---|---|---|---|
-| `COLLECTOR_SETTINGS` (required) | `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Role words (`role_words` required), places and radius, level words to drop and to read first, posting age, agencies, duplicate thresholds, limits. One `key: value` per line, lists separated by commas, `*` matches any letters; a key you leave out comes from the example |
+| `COLLECTOR_SETTINGS` (required) | `settings/collector_settings.yaml` | `settings/collector_settings.example.yaml` | Role words (`role_words` required), places and radius, level words to drop and to read first, posting age, an optional salary range (`salary_min`, `salary_max`; empty keeps every salary), agencies, duplicate thresholds, limits. One `key: value` per line, lists separated by commas, `*` matches any letters; a key you leave out comes from the example |
 | `SEARCH_SOURCES` | `settings/search_sources.md` | `settings/search_sources.example.md` | Which job boards run, daily or weekly, with which queries; sites never to use |
 | `EMPLOYERS_CSV` | `settings/employers.csv` | `settings/employers.example.csv` | Employers and their ATS feeds: `active` every run, `inactive` on the weekly day, `manual` never automatically |
 | `CHECK_LINKS` | `settings/check_links.txt` | `settings/check_links.example.txt` | Single vacancy links to check on every run |
@@ -134,15 +175,15 @@ careful recruiter who has read your CV:
    project, course and degree, plus a general one for skills with no single home.
 2. **Lets you tell the story.** For each entry you describe in your own words what it was and what
    you did. You can type or dictate, in your own language; the profile is written in English.
-3. **Asks about what is missing**, a few questions at a time: the product and its users, team size,
-   your own part as opposed to the team's, numbers (how many, how often, how much saved), the tools
-   you used and how often (daily or now and then), the result, responsibility (did you lead, review,
-   talk to users), proof (a repository, a link), and what a reader might assume that is not true.
+3. **Drafts first, asks only what it must.** It writes what your story and CV already support, then
+   asks only what decides whether a line is true: work or a personal project, your part or the
+   team's, a contradiction. It does not ask for numbers or links just to make a line stronger: the
+   line is written without them, and the detail goes on a "could ask later" list.
 4. **Traces every CV line.** Each claim becomes a fact, a "Do not say" item or a question. A skill in
    the skills list with no job behind it is asked about; a contradiction is settled before anything is
    written.
 5. **Never invents and never leads.** It asks "how many users?", never "about 100 users?". What you do
-   not know stays an open question.
+   not know is left out, never guessed.
 6. **Shows the draft, then writes.** Facts, bullets and "Do not say" items are written only after you
    confirm them, and every fact records its source: the CV or your answer.
 7. **Gets a second opinion.** A separate auditor agent, which did not hear your story, reads the entry
@@ -163,11 +204,11 @@ In Claude Code, in your private copy:
 |---|---|
 | `/profile import` | Reads your CV (contacts removed), proposes the entries: jobs, projects, courses, degree, a general one |
 | `/profile search` | Asks what a CV never says: roles, levels, places, office days, salary, right to work, phrases that rule a job out |
-| `/profile entry <PREFIX>` | Interviews you about one entry: your story first, then questions only on what is missing. Shows the draft before writing; every fact has a source (the CV or you) |
+| `/profile entry <PREFIX>` | Interviews you about one entry: your story first, a draft, then only the questions a line cannot be true without. Shows the draft before writing; every fact has a source (the CV or you) |
 | `/profile audit <PREFIX>` | A separate agent reads the entry sceptically; you accept or reject each finding |
 | `/profile status` | What is done, what is still open |
 
-Nothing is invented: a gap stays an open question. Everything is written to `profile/`, which git
+Nothing is invented: a missing detail is left out, not guessed or asked about. Everything is written to `profile/`, which git
 ignores. `python3 scripts/pipeline.py check-profile` checks the format, the IDs, the sources and that
 contacts stay in one place. The full walk-through and the traps it catches:
 [docs/profile_guide.md](docs/profile_guide.md). You can also write the files by hand from
@@ -191,7 +232,8 @@ vacancy (collector run or a text file)
 |---|---|---|
 | Vacancy Analyst | agent (sonnet) | The role the advert is for; requirements with IDs (`E1` essential, `D1` desirable), each with a word-for-word quote and an importance (`core`, `standard`, `minor`); stated and real level; logistics; red flags |
 | Gate | code | Stops a vacancy only when it clearly cannot work: no right to work, a `hard_no` phrase, a level too far above yours, an office outside your places. You still see it and can send it on with `gate --override` |
-| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; real conflicts with your preferences, including a role that is not one of your target roles. No number |
+| Match Scorer | agent (opus) | Each requirement `met`, `partial`, `missing` or `unknown`, citing profile IDs; a role that is not one of your target roles. No number |
+| Logistics | code | Work mode and office days, salary (as a year, same currency), place and right to work against your profile: each `compatible`, `conflict` or `unknown`; an advert that does not say is shown as unknown, never as fine |
 | Score and verdict | code | Checks every JSON, quote and cited ID; weighs requirements by importance; gives `apply`, `stretch` or `skip` and says whether it is certain: near a threshold, or one status step away from another verdict. A neighbouring role is at most `stretch`, another line of work is `skip` |
 | Verdict Judge | agent (opus), only when uncertain | Reads the whole case, recommends a verdict with up to three reasons citing IDs |
 | You | | Decide. `skip` also adds the link to `settings/exclude.txt`. Every decision is logged with the numbers behind it, so the weights can be tuned to your choices later |
@@ -232,15 +274,16 @@ Once you have `profile/`, `--profile examples/alex` runs the demo again.
 ## Tests
 
 ```bash
-python3 scripts/test_collect.py
-python3 scripts/test_collect_api.py
-python3 scripts/test_state_store.py
-python3 scripts/test_profile_store.py
-python3 scripts/test_schema_check.py
-python3 scripts/test_pipeline.py
+pip install -r requirements-dev.txt
+python3 -m pytest
 ```
 
-Made-up data and a fake network: no keys and no AI. Agent output is written by hand in the tests. They
+The tests live in `tests/` and use pytest. pytest is only for the tests: the scripts themselves still need
+nothing beyond the standard library. One file: `python3 -m pytest tests/test_pipeline.py`; one test:
+`python3 -m pytest -k same_day_rerun`.
+
+Made-up data and a fake network: no keys and no AI. They include a same-day rerun: collecting twice on one
+day writes the same vacancies, descriptions and state, with no duplicates. Agent output is written by hand in the tests. They
 run on every push and pull request (`.github/workflows/tests.yml`) and before every collection. The golden set (`pipeline.py eval`) is separate, because it
 runs the agents and costs tokens.
 
@@ -248,13 +291,14 @@ runs the agents and costs tokens.
 
 | Path | What |
 |---|---|
-| `scripts/` | Collector (`collect_api.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) and their tests |
+| `scripts/` | Collector (`collect_api.py` runs a collection; `sources/` one module per kind of source: Reed, Adzuna, employer ATS feeds, dataengineeringjobs; `search_setup.py`, `vacancy_rules.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`, `output_check.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
+| `tests/` | The tests (pytest), one file per script |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
-| `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output is checked against |
+| `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output and the collector's output are checked against |
 | `templates/profile/` | The profile template |
-| `examples/` | The invented demo candidate, adverts and golden expectations |
+| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start |
 | `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md) |
 
 ## Limitations

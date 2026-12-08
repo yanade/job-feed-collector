@@ -20,6 +20,12 @@ places:
 place_radius_miles: 15
 # Read first in the output: locations or snippets naming one of these. Example: leeds, york, remote
 near_places:
+# Optional, yearly, in the advert's currency; leave empty to keep every salary. A vacancy is removed
+# only when its advert states a yearly salary and all of it is below salary_min, or all of it above
+# salary_max. No salary, a day or hour rate, or a salary estimated by Adzuna: always kept.
+# Example: salary_min: 30000   salary_max: 60000
+salary_min:
+salary_max:
 
 # ---- Titles
 # Removed when the title has one of these words: the levels above yours. Example: senior, lead, head of

@@ -1,15 +1,16 @@
-"""Checks for collect.py on a small invented run, with the example settings.
-Usage: python3 scripts/test_collect.py"""
+"""collect.py (the search-result cleaner) on a small invented run, with the example settings."""
 
 import json
 import shutil
 import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPO = HERE.parent
+import pytest
+
+import collect as C
+import collector_settings as CS
+from conftest import REPO
+
 TODAY = "2026-11-23"
 
 RAW = [
@@ -119,7 +120,7 @@ work_words: data, analytic, analytics, bi, business intelligence, etl, elt
 
 def make_checkout(tmp, exclude=True):
     """A checkout with the example settings, the example search sources and the test person's settings."""
-    root = Path(tmp) / "checkout"
+    root = tmp / "checkout"
     (root / "settings").mkdir(parents=True)
     for name in ("collector_settings.example.yaml", "search_sources.example.md"):
         shutil.copy(REPO / "settings" / name, root / "settings")
@@ -129,79 +130,99 @@ def make_checkout(tmp, exclude=True):
     return root
 
 
-def run(root, out):
-    r = subprocess.run([sys.executable, str(HERE / "collect.py"), str(root), str(out), "--today", TODAY],
+def run_collect(tmp, exclude=True):
+    """Runs collect.py on RAW as a separate process; returns (stdout, candidates, removed)."""
+    root, out = make_checkout(tmp, exclude), tmp / "out"
+    out.mkdir()
+    (out / "search_raw.jsonl").write_text("\n".join(json.dumps(x) for x in RAW) + "\n")
+    r = subprocess.run([sys.executable, str(REPO / "scripts" / "collect.py"), str(root), str(out), "--today", TODAY],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    return r.stdout
+    read = lambda name: [json.loads(l) for l in (out / name).read_text().splitlines()]  # noqa: E731
+    return r.stdout, read("candidates.jsonl"), read("removed.jsonl")
 
 
-def main():
-    with tempfile.TemporaryDirectory() as tmp:
-        root, out = make_checkout(tmp), Path(tmp) / "out"
-        out.mkdir()
-        (out / "search_raw.jsonl").write_text("\n".join(json.dumps(x) for x in RAW) + "\n")
-        stdout = run(root, out)
-        print(stdout.strip())
+@pytest.fixture(scope="module")
+def run(tmp_path_factory):
+    return run_collect(tmp_path_factory.mktemp("collect"))
 
-        removed = [json.loads(l) for l in (out / "removed.jsonl").read_text().splitlines()]
-        reasons = sorted(x["reason"] for x in removed)
-        assert reasons == ["duplicate", "duplicate", "duplicate", "duplicate", "excluded", "excluded", "excluded",
-                           "level in title", "older than 14 days", "paid course",
-                           "site not used", "site not used", "site not used"], reasons
-        cands = [json.loads(l) for l in (out / "candidates.jsonl").read_text().splitlines()]
-        got = [(c["title"], c["company"]) for c in cands]
-        assert got == [("Junior Data Engineer", "University of Riverton"),  # junior, a near place
-                       ("Jr Data Engineer", "Orchard Insurance"),            # junior ("Jr"), Birmingham, job board
-                       ("Junior Data Engineer", "Vandelay"),                  # junior, London, ATS
-                       ("Junior data engineer", "unknown"),                  # junior, place unknown; code removed
-                       ("Data Engineer (Contract)", "Acme Data"),            # then ATS, newest first
-                       ("Data Engineer", "Acme Data"),
-                       ("Data Engineer (FTC)", "Initech"),                   # job board, unknown date
-                       ("Data Engineer", "Northwind Recruitment")], got      # agency last
-        acme = next(c for c in cands if c["link"].endswith("AB12CD34EF/"))
-        assert acme["also"] == ["https://www.northwindrecruitment.co.uk/jobs/data-engineer-bristol-123"], acme
-        # every query that found a vacancy is kept, whichever copy was kept
-        assert acme["queries"] == ["Q1", "Q18"], acme
-        assert cands[0]["queries"] == ["Q4", "Q10"], cands[0]
-        assert "raw file" in stdout and "kept by query" in stdout and "exclude.txt" not in stdout, stdout
-        agency = cands[-1]
-        assert len(agency["also"]) == 1 and agency["link_type"] == "agency", agency   # an agency by its name
-        assert agency["queries"] == ["Q5", "Q7"], agency
-        assert cands[3]["link_type"] == "employer page or other", cands[3]
-        # LinkedIn: two link forms of one vacancy merged; the link written in its short form
-        initech = next(c for c in cands if c["company"] == "Initech")
-        assert initech["link"] == "https://linkedin.com/jobs/view/4000000123", initech
-        assert initech["also"] == [] and initech["queries"] == ["M1"], initech
-        assert all("note" not in c for c in cands), cands[0]
 
-    # without exclude.txt nothing is excluded, and the counts say the check did not run
-    with tempfile.TemporaryDirectory() as tmp:
-        root, out = make_checkout(tmp, exclude=False), Path(tmp) / "out"
-        out.mkdir()
-        (out / "search_raw.jsonl").write_text("\n".join(json.dumps(x) for x in RAW) + "\n")
-        stdout = run(root, out)
-        assert "no settings/exclude.txt, not checked" in stdout and "excluded" not in stdout, stdout
-        assert len((out / "candidates.jsonl").read_text().splitlines()) == 10
+def by_company(cands, company):
+    return next(c for c in cands if c["company"] == company)
 
-    sys.path.insert(0, str(HERE))
-    import collect as C
-    import collector_settings as CS
-    with tempfile.TemporaryDirectory() as tmp:
-        CS.use(make_checkout(tmp, exclude=False))   # the test settings, whatever is in settings/
-    # place tiers: the near places of the test settings (Bristol, Birmingham) and remote, the rest of the UK, abroad
-    tiers = {"Madrid (remote)": 2, "London (remote)": 0, "Remote, UK": 0, "Remote": 0, "New York": 2,
-             "Bristol, England, United Kingdom (hybrid)": 0, "Belfast, Northern Ireland": 1, "Dublin, Ireland": 2,
-             "USA": 2, "ZZ999ZZ": 1, "London": 1, "unknown": 1, "Tennessee - Nashville (remote)": 2}
-    for loc, tier in tiers.items():
-        assert C.place_tier(loc) == tier, (loc, C.place_tier(loc))
-    # exclude.txt matching: a full key, a reference, the last part of either, or any form of a link
+
+def test_removal_reasons(run):
+    _, _, removed = run
+    assert sorted(x["reason"] for x in removed) == [
+        "duplicate", "duplicate", "duplicate", "duplicate", "excluded", "excluded", "excluded",
+        "level in title", "older than 14 days", "paid course", "site not used", "site not used", "site not used"]
+
+
+def test_candidates_and_their_reading_order(run):
+    _, cands, _ = run
+    assert [(c["title"], c["company"]) for c in cands] == [
+        ("Junior Data Engineer", "University of Riverton"),  # junior, a near place
+        ("Jr Data Engineer", "Orchard Insurance"),           # junior ("Jr"), Birmingham, job board
+        ("Junior Data Engineer", "Vandelay"),                # junior, London, ATS
+        ("Junior data engineer", "unknown"),                 # junior, place unknown; code removed
+        ("Data Engineer (Contract)", "Acme Data"),           # then ATS, newest first
+        ("Data Engineer", "Acme Data"),
+        ("Data Engineer (FTC)", "Initech"),                  # job board, unknown date
+        ("Data Engineer", "Northwind Recruitment")]          # agency last
+
+
+def test_a_duplicate_keeps_the_direct_link_and_every_query(run):
+    _, cands, _ = run
+    acme = next(c for c in cands if c["link"].endswith("AB12CD34EF/"))
+    assert acme["also"] == ["https://www.northwindrecruitment.co.uk/jobs/data-engineer-bristol-123"]
+    assert acme["queries"] == ["Q1", "Q18"]
+    assert cands[0]["queries"] == ["Q4", "Q10"]
+
+
+def test_link_types(run):
+    _, cands, _ = run
+    agency = cands[-1]
+    assert len(agency["also"]) == 1 and agency["link_type"] == "agency"   # an agency by its name
+    assert agency["queries"] == ["Q5", "Q7"]
+    assert cands[3]["link_type"] == "employer page or other"
+
+
+def test_two_linkedin_link_forms_are_one_vacancy_with_the_short_link(run):
+    _, cands, _ = run
+    initech = by_company(cands, "Initech")
+    assert initech["link"] == "https://linkedin.com/jobs/view/4000000123"
+    assert initech["also"] == [] and initech["queries"] == ["M1"]
+    assert all("note" not in c for c in cands)
+
+
+def test_summary(run):
+    stdout, _, _ = run
+    assert "raw file" in stdout and "kept by query" in stdout and "exclude.txt" not in stdout
+
+
+def test_without_exclude_txt_nothing_is_excluded_and_the_summary_says_so(tmp_path):
+    stdout, cands, _ = run_collect(tmp_path, exclude=False)
+    assert "no settings/exclude.txt, not checked" in stdout and "excluded" not in stdout
+    assert len(cands) == 10
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return CS.use(make_checkout(tmp_path, exclude=False))   # the test settings, whatever is in settings/
+
+
+@pytest.mark.parametrize("location, tier", [
+    ("Madrid (remote)", 2), ("London (remote)", 0), ("Remote, UK", 0), ("Remote", 0), ("New York", 2),
+    ("Bristol, England, United Kingdom (hybrid)", 0), ("Belfast, Northern Ireland", 1), ("Dublin, Ireland", 2),
+    ("USA", 2), ("ZZ999ZZ", 1), ("London", 1), ("unknown", 1), ("Tennessee - Nashville (remote)", 2),
+])
+def test_place_tiers_near_then_uk_then_abroad(settings, location, tier):
+    assert C.place_tier(location) == tier
+
+
+def test_exclude_matches_a_key_a_reference_or_any_form_of_a_link(settings):
     ex = {"links": {C.canon_url("https://www.example.com/job/1/?utm_source=x")}, "ids": {"reed:123", "abc-9"}}
     assert C.excluded(ex, [], ["reed:123"]) and C.excluded(ex, [], ["lever:acme:ABC-9"])
     assert C.excluded(ex, ["http://example.com/job/1"], [])
-    assert not C.excluded(ex, ["https://example.com/job/2"], ["reed:124"]) and not C.excluded(None, ["x"], ["reed:123"])
-    print("all checks passed")
-
-
-if __name__ == "__main__":
-    main()
+    assert not C.excluded(ex, ["https://example.com/job/2"], ["reed:124"])
+    assert not C.excluded(None, ["x"], ["reed:123"])

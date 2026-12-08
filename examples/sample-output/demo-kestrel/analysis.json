@@ -1,0 +1,114 @@
+{
+  "schema_version": 3,
+  "work_id": "demo-kestrel",
+  "role": {
+    "text": "data engineer",
+    "quote": "Junior Data Engineer"
+  },
+  "requirements": [
+    {
+      "id": "E1",
+      "kind": "essential",
+      "category": "tool",
+      "importance": "core",
+      "importance_note": "First in the list, used daily.",
+      "text": "SQL",
+      "quote": "Good SQL: joins, aggregations and window functions.",
+      "years": null
+    },
+    {
+      "id": "E2",
+      "kind": "essential",
+      "category": "tool",
+      "importance": "core",
+      "importance_note": "The pipelines are Python.",
+      "text": "Python",
+      "quote": "Working knowledge of Python for data processing",
+      "years": null
+    },
+    {
+      "id": "E3",
+      "kind": "essential",
+      "category": "tool",
+      "importance": "standard",
+      "importance_note": "Listed once.",
+      "text": "Git",
+      "quote": "Experience with Git",
+      "years": null
+    },
+    {
+      "id": "E4",
+      "kind": "essential",
+      "category": "right_to_work",
+      "importance": "standard",
+      "importance_note": "Logistics.",
+      "text": "Right to work in the UK",
+      "quote": "The right to work in the UK",
+      "years": null
+    },
+    {
+      "id": "D1",
+      "kind": "desirable",
+      "category": "tool",
+      "importance": "standard",
+      "importance_note": "Nice to have.",
+      "text": "dbt",
+      "quote": "dbt.",
+      "years": null
+    },
+    {
+      "id": "D2",
+      "kind": "desirable",
+      "category": "tool",
+      "importance": "minor",
+      "importance_note": "Any exposure.",
+      "text": "Cloud (AWS)",
+      "quote": "Any exposure to a cloud platform (we use AWS)",
+      "years": null
+    }
+  ],
+  "level": {
+    "stated": "junior",
+    "real": "junior",
+    "quotes": [
+      "paired with a senior engineer"
+    ],
+    "note": "Entry point with mentoring."
+  },
+  "logistics": {
+    "country": "UK",
+    "locations": [
+      "Bristol"
+    ],
+    "work_mode": "hybrid",
+    "office_days_per_week": 2,
+    "sponsorship": "not_offered",
+    "salary": {
+      "min": 32000,
+      "max": 36000,
+      "currency": "GBP",
+      "period": "year"
+    },
+    "quotes": [
+      "Hybrid: two days a week in our Bristol office.",
+      "We are unable to offer visa sponsorship.",
+      "Salary £32,000 - £36,000."
+    ]
+  },
+  "red_flags": [],
+  "keywords": [
+    {
+      "term": "SQL",
+      "req_ids": [
+        "E1"
+      ]
+    },
+    {
+      "term": "dbt",
+      "req_ids": [
+        "D1"
+      ]
+    }
+  ],
+  "summary": "Junior role on a PostgreSQL platform with mentoring."
+}

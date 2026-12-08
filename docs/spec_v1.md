@@ -48,7 +48,7 @@ A fictional demo candidate (`examples/alex/`) makes the whole pipeline run out o
 ## 3. Flow
 
 ```
-collector ──> data/candidates_<date>.jsonl + descriptions_<date>.jsonl
+collector ──> data/candidates_<date>.jsonl + descriptions_<date>.jsonl   (checked by output_check.py)
                 │
    pipeline.py prepare --run-date D --n 3      (or --file my_jd.txt)
                 ▼
@@ -262,7 +262,7 @@ The vacancy text is the only source about the vacancy.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "work_id": "2026-12-01-n3",
   "assessments": [
     {"req_id": "E1", "status": "met", "evidence": ["HF-F1", "PB-F3"],
@@ -271,7 +271,7 @@ The vacancy text is the only source about the vacancy.
      "note": "No dbt; scheduling was cron."}
   ],
   "conflicts": [
-    {"field": "work_mode", "severity": "soft", "note": "Three office days; profile allows two."}
+    {"field": "role", "severity": "soft", "note": "Back-end developer; target roles: full-stack developer."}
   ],
   "strengths": [{"text": "Hands-on PostgreSQL loading", "evidence": ["HF-B1"]}],
   "gaps": [{"text": "No orchestration tool", "req_ids": ["D1"]}],
@@ -281,10 +281,10 @@ The vacancy text is the only source about the vacancy.
 
 - `status`: `met | partial | missing | unknown`. `met` and `partial` need ≥1 evidence ID (fact or bullet). `missing` may cite Do-not-say IDs.
 - `partial` is the same thing at a smaller scale (a course or personal project for a work requirement, fewer years). A neighbouring tool is `missing` (PostgreSQL is not Snowflake), unless the advert itself allows alternatives ("or similar", "such as"). Without this, a missing core requirement could slip past the cap in §9 as `partial`. Base web technologies are the one exception the other way: work in a framework is evidence for what it is built on (TypeScript for JavaScript, React components for HTML, Tailwind for CSS), never the reverse, and a framework running on Node.js is not Node.js back-end work.
-- `conflicts`: only real differences with `search`, at most one per field. `field`: `role | location | work_mode | salary | right_to_work | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
+- `conflicts`: only what code cannot check, at most one per field. `field`: `role | hard_no`; `severity`: `hard` (rules the job out) or `soft` (a cost the person may accept). Location, work mode and office days, salary and right to work are checked by code (§8a); `hard_no` here is the advert saying a `search.hard_no` phrase in other words (code finds the exact phrase). `role`: the advert's role is not one of `search.target_roles` (the same role under another name is not a conflict); `soft` for a neighbouring role the person could do (back-end for a full-stack developer), `hard` for another line of work (front-end for a data engineer). Level is not the Scorer's: code compares it with `search.levels` (§9).
 - The Scorer does **not** give a number or a verdict, and does not change the Analyst's importance.
 
-**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`; a `role` conflict only when the profile has `target_roles` and the advert's role is not one of them.
+**Checks by code** (`check-match`): schema; every requirement assessed exactly once; every evidence ID exists in the profile; Do-not-say IDs never used as evidence for `met`/`partial` or strengths; no field twice in `conflicts`; no logistics field in `conflicts` (code checks those); a `role` conflict only when the profile has `target_roles` and the advert's role is not one of them.
 
 ## 8. Stage 0: gates (code)
 
@@ -301,6 +301,24 @@ Levels come from the profile only. With `levels = ["junior", "mid"]` and `level_
 
 `gate` writes `gate.json` (`fired`, `override`). When a gate fires, it also writes `result.json` (verdict `skip`, stage `gate`) and a short `report.md`, and the Scorer does not run. `gate --override` records the person's choice and sends the vacancy on; the report then says the gate was overridden. `check-match` refuses to run without `gate.json` or on a gated vacancy that was not overridden.
 
+## 8a. Logistics (code)
+
+`logistics()` in `pipeline.py` checks each logistics field of `analysis.json` against `search` and gives it a status:
+`compatible`, `conflict` (with a severity) or `unknown`. Unknown is its own answer: when the advert does not say,
+nothing is assumed either way, and the report shows it.
+
+| Field | Compatible | Conflict | Unknown |
+|---|---|---|---|
+| `right_to_work` | sponsorship offered, or the job's country is in `right_to_work` and no sponsorship is needed | hard: sponsorship not offered, and the person needs it or the country is outside `right_to_work` | no country, or sponsorship not stated when it matters |
+| `location` | fully remote, or the office is in `search.locations` (a town named in the advert, or the job's country, such as `UK`) | hard: office outside the places and `relocate` false; soft: `relocate` true, or hybrid with office days not stated | office needed but no town named; no word on office or remote |
+| `work_mode` | the mode is in `work_modes` and office days are within `max_office_days` | soft: a mode not in `work_modes`, or more office days than `max_office_days` | `unclear`; hybrid with office days not stated (unless `max_office_days` is 5) |
+| `salary` | the top of the range, as a year, is at least `min_salary`; or `min_salary` is 0 | soft: the top is below `min_salary` | no salary; a rate per day or hour (not turned into a year); another currency (not converted) |
+
+A month is ×12; the currency is compared as a code (`£` is GBP) and a missing currency is taken as the profile's.
+The gates (§8) use the same fields for the clear-cut cases; after `gate --override` the overridden field's
+conflict is soft, since the person accepted it. Code conflicts cost points like the Scorer's (§9); unknown fields
+cost nothing and are listed in the reasons and in the feature `logistics_unknown`.
+
 ## 9. Stage 2: aggregation (code)
 
 Weights live in the profile (`[scoring.weights]`, §5.2):
@@ -312,7 +330,7 @@ fit        = 100 × Σ got / Σ weight              (scored requirements only)
 score      = max(0, round(fit − soft_conflict_penalty × soft conflicts))
 ```
 
-Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, plus a soft `level` conflict from code when the real level is above the person's highest level or below their lowest.
+Conflicts are the Scorer's (`role`, `hard_no`; `hard_no` always `hard`), the logistics conflicts from code (§8a), plus a soft `level` conflict from code when the real level is above the person's highest level or below their lowest.
 
 **Verdict**:
 
@@ -329,9 +347,9 @@ Conflicts are the Scorer's, with `right_to_work` and `hard_no` always `hard`, pl
 
 **Stability**: code also tries up to two such steps and adds a line to the reasons: "the verdict holds for any 2 status steps", or which steps change it. One step on a standard requirement is worth about 4–5 points in a typical advert, more in a short one.
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict).
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a).
 
-`report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), conflicts with their source, red flags, strengths, gaps.
+`report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), a logistics table (status of each field, §8a), conflicts with their source, red flags, strengths, gaps.
 
 ## 10. Stage 3: Verdict Judge (LLM, only when uncertain)
 
@@ -373,6 +391,7 @@ pipeline/roles.md                      # overview of the roles and the coordinat
 pipeline/schemas/analysis.schema.json
 pipeline/schemas/match.schema.json
 pipeline/schemas/judge.schema.json
+pipeline/schemas/candidate.schema.json, description.schema.json   # collector output, one line each
 .claude/agents/vacancy-analyst.md      # model, tools, card; paths are placeholders
 .claude/agents/match-scorer.md
 .claude/agents/verdict-judge.md
@@ -381,7 +400,8 @@ scripts/pipeline.py                    # prepare, check-profile, check-analysis,
                                        # check-judge, decide, eval
 scripts/profile_store.py               # reads manifest + markdown IDs
 scripts/schema_check.py                # stdlib validator for the JSON Schema subset we use
-scripts/test_pipeline.py, test_profile_store.py, test_schema_check.py
+scripts/output_check.py                # data-quality check of the collector's day files
+tests/test_pipeline.py, test_profile_store.py, test_schema_check.py   # pytest
 templates/profile/profile.example.toml
 templates/profile/experience/_template/{knowledge.md,bullets.md}
 examples/alex/                         # fictional demo candidate, complete
@@ -427,7 +447,8 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - schema validator: required fields, enums, types, patterns.
 - `check-analysis`: a quote not in the advert, a duplicate ID, a keyword pointing to a missing requirement.
 - `check-analysis` also: a logistics quote not in the advert, a missing importance, only logistics requirements.
-- `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice.
+- `check-match`: an invented evidence ID, an unassessed requirement, a Do-not-say ID cited as proof, a conflict field twice, a logistics conflict from the Scorer.
+- logistics: each field compatible, conflict or unknown (§8a), including day rates, other currencies, monthly salaries, hybrid with no office days, no country, an overridden gate.
 - gates one by one, including levels set by the profile (a senior candidate is not stopped by a lead role), the override flow.
 - aggregation: thresholds, the uncertainty margin and the status-step check, importance and desirable weights, the core cap, unknown share, logistics not scored, soft and forced-hard conflicts, level conflicts, weights from the profile, the features.
 - `check-judge`: only when uncertain, refs exist, no `apply` with a hard conflict, `agrees_with_formula`.
@@ -470,6 +491,13 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
 13. **Agent spread is handled, not hidden**: the Scorer is not repeatable, so code checks whether one
    status step would change the verdict and sends such cases to the judge; `compare` shows what
    differs between two runs; each status that flips on the same evidence becomes a sharper card rule.
+14. **Logistics are checked by code, not by the Scorer**: work mode, office days, salary, place and
+   right to work are compared with `search` by `logistics()` (§8a), each field `compatible`, `conflict`
+   or `unknown`. An LLM does not do what code can compute, and an advert that says nothing is shown as
+   unknown, not as compatible.
+15. **The interview drafts first and asks only blocking questions** (§16.6): a missing detail is
+   written around, not asked about; only what decides whether a claim is true is asked. Truth is
+   protected by the drafting rules, Do not say and the auditor, not by the number of questions.
 
 ## 16. Profile interview
 
@@ -491,7 +519,7 @@ asks only about what is missing.
 
 | Principle | What it means here |
 |---|---|
-| Nothing invented | Every fact comes from the CV or from the person's own words. What is missing stays an open question, never a guess |
+| Draft first, ask only when necessary, never invent | Every fact comes from the CV or from the person's own words. A missing detail is not a guess and not a question: the claim is written in its weaker true form. Only a question without which a claim cannot be worded truthfully is asked (§16.6) |
 | The person confirms | Drafts are shown before anything is written. A fact the person did not confirm is not written |
 | One entry at a time | One job, project or course per interview round. It can stop and resume another day |
 | Every fact has a source | A sources table per entry records where each fact came from (§16.5) |
@@ -508,7 +536,7 @@ asks only about what is missing.
                  ──> the person confirms the list ──> profile.toml [[experience]] blocks
   2. search:     questions for [search]: roles, levels, level_stretch, places, office days,
                  relocate, salary, right to work, sponsorship, hard_no ──> profile.toml
-  3. per entry:  free story ──> questions on what is missing (§16.6) ──> interview.md
+  3. per entry:  free story ──> draft ──> blocking questions only (§16.6) ──> interview.md
                  ──> draft facts, bullets, Do not say ──> the person confirms or edits
                  ──> knowledge.md, bullets.md
   4. audit:      [profile-auditor] reads source, interview.md and drafts ──> audit.json
@@ -538,7 +566,7 @@ profile/
   profile.toml
   source/cv_original.md          # the CV as pasted, contacts removed
   experience/<entry>/
-    interview.md                 # sources table and open questions
+    interview.md                 # sources table, open (blocking) questions, questions for later
     knowledge.md                 # story + facts (format unchanged)
     bullets.md                   # bullets + Do not say (format unchanged)
     audit.json                   # the auditor's findings and the person's answers
@@ -557,17 +585,41 @@ profile/
 
 ## Open questions
 
+- Did the alerting run for the depots in production, or only in a trial?
+
+## Could ask later
+
 - Who uses the weekly reports, and how often?
 ```
 
 - `Source`: `CV` (the source CV), `P` (the person said it in the interview), or both.
 - `Facts`: the fact and Do not say IDs the row backs.
-- An open question is a line under `## Open questions`; answering it moves it into the table.
+- An open question is a line under `## Open questions`: a blocking question (§16.6). The claim it
+  blocks stays out, or in its weaker true form, until it is answered; answering moves it into the
+  table. Open questions are warnings.
+- A line under `## Could ask later` is a detail that would only strengthen a claim (a number, team
+  size, a link). It is never a warning and never holds the profile up.
 
 ### 16.6 Interview
 
-The person first tells the story of the entry in their own words. The interviewer then asks only
-about what is still missing from this list:
+The person first tells the story of the entry in their own words. The interviewer drafts from the
+story and the CV, then asks only **blocking** questions: those without which a claim cannot be
+worded truthfully. At most three at a time, usually one or two rounds per entry.
+
+| Blocking: asked now | Not blocking: not asked, the claim is written without it |
+|---|---|
+| The kind of experience (work, personal project, course) when the wording depends on it ("production", "commercial") | Numbers and scale, team size, users |
+| Their own part when the CV says "led", "owned", "managed", "designed", or a team result reads as theirs | Exact frequency, when a neutral word fits |
+| A contradiction between the CV and the story, or within the CV | Proof links, tool versions |
+| A CV claim with nothing behind it that the person wants to keep (skills-list items grouped into one question) | The result, when the action stands on its own |
+| A missing title or dates | |
+
+Non-blocking details go under `## Could ask later` only when they would clearly strengthen a bullet
+the person is likely to use; if the person volunteers them, they are used. The reason: on real CVs an
+interviewer that asked about every gap turned the profile into a questionnaire the person could not
+finish. A finished, truthful profile is worth more than a complete one.
+
+What a good story covers (a guide for the interviewer, not a checklist of questions):
 
 1. Title, organisation, dates (YYYY-MM), place and work mode; contract or permanent.
 2. Context: what the product or team did, for whom, how big (users, data, traffic, team size).
@@ -581,9 +633,10 @@ about what is still missing from this list:
 
 Also:
 
-- **Every CV line about this entry** is traced. Each claim becomes a fact, a Do not say item, or a
-  question. A summary or skills-list claim with no entry behind it is asked about ("where did you use
-  Docker?"). If there is no answer, it stays out.
+- **Every CV line about this entry** is traced. Each claim becomes a fact, a Do not say item, a
+  blocking question, or nothing (the person does not want to keep it). Skills-list claims with no
+  entry behind them are asked about together, in one question ("where did you use Docker,
+  Kubernetes and Go?"). If there is no answer, they stay out.
 - **Contradictions** in the CV are asked about before any fact is written.
 - **No leading questions with numbers in them.** Ask "how many users?", never "about 100 users?".
 - The interview is held in the person's language. Profile text is written in English (§15,
@@ -591,11 +644,15 @@ Also:
 
 ### 16.7 Drafting rules
 
-- One fact = one checkable statement: a number, a name or a result. Vague words ("high traffic",
-  "various organisations") go to the story, or become a question.
+- One fact = one checkable statement: what the person did, with a number, a name or a result when
+  there is one. A fact without a number is fine. Vague words that a reader would take as more
+  ("high traffic", "various organisations") go to the story, or the fact keeps only what is known.
 - Facts say what the person did; team work is written as "the team ...".
 - Daily and occasional use are kept apart ("used C# now and then").
-- A bullet says no more than its `Relies on` facts. Numbers in a bullet must be in a fact.
+- A bullet says no more than its `Relies on` facts. Numbers in a bullet must be in a fact. Wording
+  is free: stronger verbs, several facts merged into one line, a general name for what the facts show
+  ("ETL pipelines" for facts about loading and transforming data). Adding a number, a scope, a
+  responsibility ("led"), an environment ("production") or a tool the facts do not have is not.
 - Do not say comes from the interview: a CV phrase that turned out larger than the truth, a tool they
   only read about, "led" without reports, "production" for a learning project, any number nobody
   measured. Each item says what is true instead.
@@ -622,7 +679,10 @@ Not `[person]`, not other entries. **Output**: `<entry>/audit.json`:
 - `kind`: `unsupported` (no source row backs it), `overclaim`, `vague`, `contradiction`,
   `bullet_exceeds_facts`, `missing_do_not_say` (a CV phrase the interview showed to be overstated that
   has no Do not say item), `contact_leak`.
-- `suggestion.action`: `edit`, `move_to_story`, `add_do_not_say`, `ask`, `remove`.
+- `suggestion.action`: `edit`, `move_to_story`, `add_do_not_say`, `ask`, `remove`. The auditor
+  prefers a fix the person can accept with one word (`edit` to the weaker true wording); `ask` only
+  for a blocking question (§16.6). A missing metric is never a finding. The person answers the
+  findings together, not one at a time.
 - The auditor changes no file but `audit.json`. The person accepts or rejects each finding; `/profile`
   applies the accepted ones and writes the answer into `audit.json` (`"decision": "accepted" |
   "rejected"`).
@@ -636,4 +696,5 @@ finding IDs run `A1, A2, ...`.
 - **Golden interview** (by hand, costs tokens): an invented CV with planted traps (a skill with no
   job, a "led" with no reports, a contradiction, a number nobody measured) and a script of the
   person's answers. Expected: each trap ends as a question, a Do not say item or a corrected fact; no
-  fact without a source; the auditor finds a planted bullet that exceeds its facts.
+  fact without a source; the auditor finds a planted bullet that exceeds its facts; and no question
+  is asked that only adds a number or a detail (a missing metric is written without it).

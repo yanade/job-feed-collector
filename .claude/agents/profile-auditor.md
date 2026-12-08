@@ -27,7 +27,9 @@ Read nothing else: not `profile.toml`, not other entries.
 - `unsupported`: a fact whose content is not in any interview row or CV line it is linked to.
 - `overclaim`: wording larger than the source: "led" or "managed" without reports, "production" for a
   learning project, "expert", "end to end", "owned", a team result written as the person's own.
-- `vague`: a fact with no number, name or result ("improved performance", "various clients").
+- `vague`: wording that a reader would take as more than the source says ("improved performance",
+  "various clients", "worked on the platform"). A plain fact without a number is not vague: a missing
+  metric is never a finding.
 - `contradiction`: two facts, or a fact and the interview, that cannot both be true.
 - `bullet_exceeds_facts`: a bullet that says more than its `Relies on:` facts (a number, a tool, a
   scope or a result they do not contain).
@@ -43,6 +45,13 @@ Read nothing else: not `profile.toml`, not other entries.
 - `suggestion.action`: `edit` (give the new wording in `text`), `move_to_story`, `add_do_not_say`
   (give the item in `text`), `ask` (give the question for the person in `text`) or `remove`.
 - Never invent facts in a suggestion: a fix may only narrow or remove a claim, or ask.
+- Prefer a fix the person can accept with one word: `edit` to the weaker true wording,
+  `move_to_story` or `remove`. Use `ask` only when no truthful wording exists without the answer:
+  the kind of experience (work, personal project, course) behind "production" or "commercial",
+  their own part behind "led", "owned" or "designed", or a contradiction. Never ask for a number,
+  a team size, a link or other detail that would only make the claim stronger.
+- Report what changes what a reader believes, not style. A finding a hiring manager would not care
+  about is not a finding.
 - IDs `A1, A2, ...` in order. No findings is a valid result; do not invent problems.
 - Leave out `decision`: the person decides.
 - `summary`: one to three sentences.

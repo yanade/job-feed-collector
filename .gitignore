@@ -18,3 +18,4 @@ settings/actions/
 # your real profile and the per-vacancy work of the agent pipeline: never committed
 /profile/
 /work/
+.pytest_cache/

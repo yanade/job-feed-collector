@@ -8,7 +8,8 @@ The one place that reads a profile; other code calls only these functions.
 profile = {"dir": Path, "manifest": dict, "items": {ID: item}, "interviews": {prefix: interview},
            "warnings": [strings]}
 item    = {"id", "kind": "fact" | "bullet" | "dont", "text", "entry", "file", "relies_on": [fact IDs]}
-interview = {"file", "rows": [{"n", "topic", "answer", "sources", "ids"}], "open": [(n, text)]}
+interview = {"file", "rows": [{"n", "topic", "answer", "sources", "ids"}], "open": [(n, text)],
+             "later": [(n, text)]}
 
 Optional settings (search.max_office_days, search.relocate, search.level_stretch,
 [scoring.weights]) get their defaults here, so callers always find them (docs/spec_v1.md, section 5.2).
@@ -18,9 +19,11 @@ Formats (docs/spec_v1.md, section 5):
   bullets.md    "## Bullets"    "### EX-B1", text lines, "Relies on: EX-F1, EX-F2"
                 "## Do not say" lines "- [EX-X1] text"
   interview.md  optional, next to knowledge.md (docs/spec_v1.md, section 16.5): a table
-                "| Topic | Answer | Source | Facts |" and "## Open questions" lines "- question".
-                When it exists, every fact and Do not say ID of the entry needs a row with source
-                CV and/or P. Open questions are warnings, not errors.
+                "| Topic | Answer | Source | Facts |", "## Open questions" and "## Could ask later",
+                each with lines "- question". When it exists, every fact and Do not say ID of the
+                entry needs a row with source CV and/or P. Open questions block a claim (it cannot be
+                worded truthfully without the answer) and are warnings, not errors; questions to ask
+                later would only strengthen a claim and are neither.
 HTML comments (<!-- -->) are ignored. Story text is never an item. The email and phone from [person]
 may appear in no experience file and no file in source/.
 """
@@ -75,18 +78,20 @@ def _strip_comments(text):
 
 def parse_interview(text, where):
     """(interview, errors) from interview.md text; where names the file in messages."""
-    errors, rows, open_q = [], [], []
-    header, in_open = False, False
+    errors, rows = [], []
+    questions = {"open questions": [], "could ask later": []}
+    header, in_list = False, None
     for n, line in enumerate(_strip_comments(text).splitlines(), 1):
         if line.startswith("## "):
-            in_open = line[3:].strip().lower() == "open questions"
+            heading = line[3:].strip()
+            in_list = heading.lower() if heading.lower() in questions else None
             continue
         stripped = line.strip()
-        if in_open:
+        if in_list:
             if stripped.startswith("- "):
-                open_q.append((n, stripped[2:].strip()))
+                questions[in_list].append((n, stripped[2:].strip()))
             elif stripped:
-                errors.append(f"{where}:{n}: under '## Open questions' expected '- question'")
+                errors.append(f"{where}:{n}: under '## {in_list.capitalize()}' expected '- question'")
             continue
         if not stripped.startswith("|"):
             continue
@@ -94,7 +99,8 @@ def parse_interview(text, where):
         if not header:
             if [c.lower() for c in cells] != TABLE_HEAD:
                 errors.append(f"{where}:{n}: the table must start with | Topic | Answer | Source | Facts |")
-                return {"file": where, "rows": [], "open": open_q}, errors
+                return {"file": where, "rows": [], "open": questions["open questions"],
+                        "later": questions["could ask later"]}, errors
             header = True
             continue
         if all(re.fullmatch(r":?-+:?", c) for c in cells):
@@ -115,7 +121,8 @@ def parse_interview(text, where):
                      "ids": ids})
     if not header:
         errors.append(f"{where}: no table | Topic | Answer | Source | Facts |")
-    return {"file": where, "rows": rows, "open": open_q}, errors
+    return {"file": where, "rows": rows, "open": questions["open questions"],
+            "later": questions["could ask later"]}, errors
 
 
 def _interview_errors(entry, interview, items, warnings):
