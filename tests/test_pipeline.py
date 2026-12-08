@@ -465,6 +465,7 @@ def test_a_gate_stops_the_vacancy_and_the_person_can_override_it(case):
     assert {c["field"]: c["status"] for c in res["logistics"]} == {
         "right_to_work": "compatible", "location": "conflict", "work_mode": "conflict", "salary": "compatible"}
     assert res["features"]["logistics_unknown"] == 0
+    assert set(res["versions"]["agents"]) == {"vacancy-analyst"}   # the Scorer never ran
     rep = (case.folder / "report.md").read_text()
     assert "## Verdict: SKIP (stopped at the gate)" in rep and "gate demo-kestrel --override" in rep, rep
     assert "| E1 | SQL | core |" in rep
@@ -750,7 +751,47 @@ def test_decide_logs_the_features_and_excludes_skipped_links(uncertain):
                       "features": res["features"], "title": "Junior Data Engineer",
                       "company": "Kestrel Energy Data",
                       "link": "https://example.com/jobs/kestrel-junior-data-engineer", "note": "",
-                      "date": "2026-12-03"}, log[1]
+                      "date": "2026-12-03", "versions": res["versions"]}, log[1]
+
+
+# ---------------------------------------------------------------- versions: what produced each result
+
+def test_the_result_says_which_schemas_agents_code_and_settings_produced_it(uncertain):
+    work, folder = uncertain.work, uncertain.folder
+    v = json.loads((folder / "result.json").read_text())["versions"]
+    assert v["result"] == PL.RESULT_VERSION
+    assert v["schemas"] == {"analysis": ANALYSIS["schema_version"], "match": MATCH["schema_version"]}
+    assert set(v["agents"]) == {"vacancy-analyst", "match-scorer"}
+    assert v["agents"]["vacancy-analyst"]["model"] == "sonnet" and v["agents"]["match-scorer"]["model"] == "opus"
+    assert all(len(x["card"]) == 10 for x in v["agents"].values())
+    assert len(v["code"]) == 10 and len(v["settings"]) == 10
+
+    write(folder, "judge.json", JUDGE)
+    judged = PL.check_judge(work, WID, ALEX)["versions"]
+    assert judged["schemas"]["judge"] == JUDGE["schema_version"]
+    assert judged["agents"]["verdict-judge"]["model"] == "opus"
+    assert {k: judged[k] for k in ("code", "settings")} == {k: v[k] for k in ("code", "settings")}
+
+
+def test_a_changed_setting_or_agent_card_gets_a_new_version(tmp_path, monkeypatch):
+    profile, errors = PL.P.load_profile(ALEX)
+    assert not errors
+    manifest = profile["manifest"]
+    before = PL.versions(manifest, ANALYSIS)
+    assert set(before["schemas"]) == {"analysis"} and set(before["agents"]) == {"vacancy-analyst"}
+    changed = copy.deepcopy(manifest)
+    changed["scoring"]["weights"]["core"] = changed["scoring"]["weights"].get("core", 1) + 1
+    assert PL.versions(changed, ANALYSIS)["settings"] != before["settings"]
+
+    cards = tmp_path / "agents"
+    cards.mkdir()
+    card = (PL.AGENTS / "vacancy-analyst.md").read_text()
+    (cards / "vacancy-analyst.md").write_text(card + "\nOne more rule.\n")
+    monkeypatch.setattr(PL, "AGENTS", cards)
+    after = PL.versions(manifest, ANALYSIS)["agents"]["vacancy-analyst"]
+    assert after["model"] == "sonnet" and after["card"] != before["agents"]["vacancy-analyst"]["card"]
+    (cards / "vacancy-analyst.md").unlink()
+    assert PL.versions(manifest, ANALYSIS)["agents"]["vacancy-analyst"] is None
 
 
 def test_auto_skip_only_with_the_profiles_permission(uncertain):

@@ -35,6 +35,7 @@ settings/exclude.txt, so the collector stops listing the vacancy.
 """
 
 import argparse
+import hashlib
 import itertools
 import json
 import re
@@ -51,7 +52,8 @@ REPO = HERE.parent
 SCHEMAS = REPO / "pipeline" / "schemas"
 WORK_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 HEADER_KEYS = ("Company", "Location", "Link", "Source")
-RESULT_VERSION = 3
+RESULT_VERSION = 4
+AGENTS = REPO / ".claude" / "agents"
 # Categories never scored as skills. Code checks them against the profile (logistics()); the Scorer
 # gives conflicts only for role and hard_no.
 LOGISTICS = ("location", "work_mode", "salary", "right_to_work")
@@ -282,6 +284,32 @@ def load_checked_profile(profile_dir):
     return profile
 
 
+def short_hash(data):
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
+def agent_version(name):
+    """The model named in the agent card and a hash of the card: a changed prompt gets a new hash."""
+    card = AGENTS / f"{name}.md"
+    if not card.exists():
+        return None
+    model = re.search(r"^model:\s*(\S+)", card.read_text(), re.M)
+    return {"model": model.group(1) if model else None, "card": short_hash(card.read_bytes())}
+
+
+def versions(manifest, a, m=None, j=None):
+    """What produced a result, so decisions can be compared across changes: the schema of each agent's
+    output, the agent cards and models, the code that computes gates and score, and the profile's
+    search and scoring settings (a hash: the settings stay in the profile)."""
+    ran = [("analysis", "vacancy-analyst", a), ("match", "match-scorer", m), ("judge", "verdict-judge", j)]
+    settings = json.dumps({k: manifest[k] for k in ("search", "scoring")}, sort_keys=True).encode()
+    return {"result": RESULT_VERSION,
+            "schemas": {stage: out["schema_version"] for stage, _, out in ran if out},
+            "agents": {agent: agent_version(agent) for _, agent, out in ran if out},
+            "code": short_hash(Path(__file__).read_bytes()),
+            "settings": short_hash(settings)}
+
+
 def shown_profile(profile_dir):
     shown = Path(profile_dir).resolve()
     return str(shown.relative_to(REPO) if shown.is_relative_to(REPO) else shown)
@@ -475,7 +503,7 @@ def run_gate(work, work_id, profile_dir, override=False):
                   "logistics": checks,
                   "hard_conflicts": hard, "core_missing": [], "reasons": [f"stopped at the gate: {h}" for h in hard],
                   "features": features, "auto_skip_allowed": bool(scoring["auto_skip_hard_conflicts"]),
-                  "judge": None}
+                  "judge": None, "versions": versions(profile["manifest"], a)}
         write_result(folder, a, None, result, profile["items"])
     return state
 
@@ -649,7 +677,7 @@ def check_match(work, work_id, profile_dir):
               "stage": "formula", "gates": g["fired"], "gate_overridden": bool(g["fired"]),
               **aggregate(a, m, profile["manifest"],
                           overridden={x["gate"] for x in g["fired"]} if g["override"] else ()),
-              "judge": None}
+              "judge": None, "versions": versions(profile["manifest"], a, m)}
     write_result(folder, a, m, result, profile["items"])
     return result
 
@@ -714,7 +742,8 @@ def check_judge(work, work_id, profile_dir):
     if errors:
         raise Failed([f"judge.json {e}" for e in errors])
     result.update(stage="judge", verdict=j["verdict"],
-                  judge={k: j[k] for k in ("verdict", "confidence", "reasons", "agrees_with_formula")})
+                  judge={k: j[k] for k in ("verdict", "confidence", "reasons", "agrees_with_formula")},
+                  versions=versions(profile["manifest"], a, m, j))
     write_result(folder, a, m, result, profile["items"])
     return result
 
@@ -829,7 +858,8 @@ def decide(work, repo, work_id, choice, note="", auto=False, today=None):
              "verdict": result["verdict"], "stage": result["stage"], "formula_verdict": result["formula_verdict"],
              "judge_verdict": judge.get("verdict"), "certain": result["certain"], "score": result["score"],
              "features": result["features"], "title": meta.get("title", ""), "company": meta.get("company", ""),
-             "link": meta.get("link", ""), "note": note, "date": (today or date.today()).isoformat()}
+             "link": meta.get("link", ""), "note": note, "date": (today or date.today()).isoformat(),
+             "versions": result.get("versions")}
     with open(log, "a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     done = [f"{choice} recorded in {log}"]

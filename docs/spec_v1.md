@@ -347,7 +347,7 @@ Conflicts are the Scorer's (`role`, `hard_no`; `hard_no` always `hard`), the log
 
 **Stability**: code also tries up to two such steps and adds a line to the reasons: "the verdict holds for any 2 status steps", or which steps change it. One step on a standard requirement is worth about 4–5 points in a typical advert, more in a short one.
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a).
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a), and `versions` (§11).
 
 `report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), a logistics table (status of each field, §8a), conflicts with their source, red flags, strengths, gaps.
 
@@ -374,7 +374,17 @@ The report then **recommends the judge's verdict**, with the formula's verdict, 
 
 ## 11. Stage 4: decisions and calibration
 
-Each line of `work/decisions.jsonl` holds the decision, who made it, the recommended verdict, the stage (`gate | formula | judge`), the formula and judge verdicts, `certain`, the score and the features. Labelled data is collected from the first decision.
+Each line of `work/decisions.jsonl` holds the decision, who made it, the recommended verdict, the stage (`gate | formula | judge`), the formula and judge verdicts, `certain`, the score, the features and `versions`. Labelled data is collected from the first decision.
+
+`versions` says what produced the result, so decisions made before and after a change are not mixed by mistake:
+
+- `result`: the `result.json` format;
+- `schemas`: the `schema_version` of each agent output that was used (`analysis`, `match`, `judge`);
+- `agents`: for each agent that ran, the `model` from its card and `card`, a short hash of the card (a changed prompt gets a new hash);
+- `code`: a short hash of `scripts/pipeline.py`, which holds the gates, logistics and score formula;
+- `settings`: a short hash of the profile's `search` and `scoring` tables.
+
+A vacancy stopped at the gate lists only the Analyst. Older lines without `versions` hold `null`.
 
 `calibrate` comes later, once there are about 20 decisions:
 
