@@ -52,7 +52,7 @@ REPO = HERE.parent
 SCHEMAS = REPO / "pipeline" / "schemas"
 WORK_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 HEADER_KEYS = ("Company", "Location", "Link", "Source")
-RESULT_VERSION = 4
+RESULT_VERSION = 5
 AGENTS = REPO / ".claude" / "agents"
 # Categories never scored as skills. Code checks them against the profile (logistics()); the Scorer
 # gives conflicts only for role and hard_no.
@@ -511,8 +511,8 @@ def run_gate(work, work_id, profile_dir, override=False):
 
 # ---- stage 2: aggregation
 
-FEATURES = ("fit", "score", "core_missing", "essential_met_share", "desirable_met_share", "unknown_share",
-            "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict", "steps_to_change",
+FEATURES = ("fit", "fit_known", "fit_ceiling", "score", "core_missing", "essential_met_share",
+            "desirable_met_share", "unknown_share", "unknown_can_change", "soft_conflicts", "hard_conflicts", "level_gap", "role_conflict", "steps_to_change",
             "logistics_unknown")
 ROLE_CONFLICT = {None: 0, "soft": 1, "hard": 2}                    # the feature: none, a neighbour, another line
 # One step of a status: what a second Scorer run could plausibly say instead.
@@ -560,7 +560,15 @@ def aggregate(a, m, manifest, robust=True, overridden=()):
 
     total = sum(weight(r) for r in scored)
     fit = 100 * sum(got(r) for r in scored) / total if total else 0.0
-    unknown_share = sum(weight(r) for r in scored if status[r["id"]] == "unknown") / total if total else 0.0
+    unknown = [r for r in scored if status[r["id"]] == "unknown"]
+    unknown_weight = sum(weight(r) for r in unknown)
+    unknown_share = unknown_weight / total if total else 0.0
+    # Fit and evidence are two things: unknown counts as 0 in the score (it is not shown), but "the
+    # profile says nothing" is not "the candidate lacks it". fit_known: the fit on what the profile
+    # answers; fit_ceiling: the fit if every unknown were met.
+    known = total - unknown_weight
+    fit_known = 100 * sum(got(r) for r in scored if r not in unknown) / known if known else None
+    fit_ceiling = fit + (100 * unknown_weight / total if total else 0.0)
 
     conflicts = [{"field": c["field"], "severity": "hard" if c["field"] in FORCED_HARD else c["severity"],
                   "note": c["note"], "by": "scorer"} for c in m["conflicts"]]
@@ -581,18 +589,21 @@ def aggregate(a, m, manifest, robust=True, overridden=()):
     hard = [c for c in conflicts if c["severity"] == "hard"]
     soft = [c for c in conflicts if c["severity"] == "soft"]
 
-    score = max(0, round(fit - w["soft_conflict_penalty"] * len(soft)))
     core_missing = [r["id"] for r in scored if r["kind"] == "essential" and r["importance"] == "core"
                     and status[r["id"]] == "missing"]
     role = next((c["severity"] for c in conflicts if c["field"] == "role"), None)
     apply_min, stretch_min = scoring["apply_min"], scoring["stretch_min"]
-    verdict = "apply" if score >= apply_min else "stretch" if score >= stretch_min else "skip"
-    # a missing core essential, or a role that is only a neighbour of yours, is never a plain apply
-    capped = verdict == "apply" and (bool(core_missing) or role == "soft") and not hard
-    if capped:
-        verdict = "stretch"
-    if hard:
-        verdict = "skip"
+
+    def judge_score(f):
+        s = max(0, round(f - w["soft_conflict_penalty"] * len(soft)))
+        v = "apply" if s >= apply_min else "stretch" if s >= stretch_min else "skip"
+        # a missing core essential, or a role that is only a neighbour of yours, is never a plain apply
+        cap = v == "apply" and (bool(core_missing) or role == "soft") and not hard
+        return s, ("skip" if hard else "stretch" if cap else v), cap
+
+    score, verdict, capped = judge_score(fit)
+    ceiling_verdict = judge_score(fit_ceiling)[1]
+    unknown_can_change = bool(unknown) and ceiling_verdict != verdict
 
     uncertain = []
     if not hard:
@@ -626,6 +637,16 @@ def aggregate(a, m, manifest, robust=True, overridden=()):
         reasons.append(f"role {a['role']['text']!r} is a neighbour of your target roles, not one of them "
                        "(verdict at most stretch)")
     reasons += [f"soft conflict: {c['field']}: {c['note']}" for c in soft]
+    if unknown:
+        ids = ", ".join(r["id"] for r in unknown)
+        line = (f"evidence: the profile answers {round(100 * (1 - unknown_share))}% of the requirement weight"
+                + (f", and on that part the fit is {round(fit_known)}" if fit_known is not None else "")
+                + f"; unknown: {ids} (counted as 0, up to {round(fit_ceiling - fit)} more points of fit "
+                  "if met)")
+        reasons.append(line)
+        if unknown_can_change:
+            reasons.append(f"worth asking the candidate about {ids}: if met, the verdict becomes "
+                           f"{ceiling_verdict}")
     if unknown_logistics:
         reasons.append("not checked, the advert does not say enough: "
                        + "; ".join(f"{c['field']} ({c['note']})" for c in unknown_logistics))
@@ -638,10 +659,12 @@ def aggregate(a, m, manifest, robust=True, overridden=()):
         else:
             reasons.append(f"stability: the verdict holds for any {STEPS_SHOWN} status steps")
 
-    features = {"fit": round(fit, 1), "score": score, "core_missing": len(core_missing),
+    features = {"fit": round(fit, 1), "fit_known": None if fit_known is None else round(fit_known, 1),
+                "fit_ceiling": round(fit_ceiling, 1), "score": score, "core_missing": len(core_missing),
                 "essential_met_share": share([r for r in scored if r["kind"] == "essential"]),
                 "desirable_met_share": share([r for r in scored if r["kind"] == "desirable"]),
-                "unknown_share": round(unknown_share, 3), "soft_conflicts": len(soft),
+                "unknown_share": round(unknown_share, 3), "unknown_can_change": unknown_can_change,
+                "soft_conflicts": len(soft),
                 "hard_conflicts": len(hard), "level_gap": gap, "role_conflict": ROLE_CONFLICT[role],
                 "steps_to_change": change[0] if change else None,
                 "logistics_unknown": len(unknown_logistics)}

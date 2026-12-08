@@ -552,6 +552,48 @@ def test_unknown_over_a_fifth_of_the_weight_is_uncertain():
     assert r["uncertain_reasons"] == ["requirements with status unknown carry 21% of the weight"], r
 
 
+# ---------------------------------------------------------------- fit and evidence coverage
+
+def test_unknown_is_shown_apart_from_the_fit():
+    # 7 met, 3 unknown of 10 standard: score 70 counts unknown as 0, but the known part fits fully
+    r = agg(TEN, tens(7, unknown=3))
+    f = r["features"]
+    assert (r["score"], f["fit"], f["fit_known"], f["fit_ceiling"]) == (70, 70.0, 100.0, 100.0)
+    assert "evidence: the profile answers 70% of the requirement weight, and on that part the fit is 100; " \
+        "unknown: E8, E9, E10 (counted as 0, up to 30 more points of fit if met)" in r["reasons"], r["reasons"]
+
+
+def test_no_unknown_no_evidence_line():
+    r = agg(TEN, tens(6, partial=2))
+    assert r["features"]["fit_known"] == r["features"]["fit"] == r["features"]["fit_ceiling"] == 70.0
+    assert r["features"]["unknown_can_change"] is False
+    assert not any(x.startswith(("evidence:", "worth asking")) for x in r["reasons"])
+
+
+def test_all_unknown_has_no_known_fit():
+    f = agg(TEN, tens(0, unknown=10))["features"]
+    assert (f["fit"], f["fit_known"], f["fit_ceiling"]) == (0.0, None, 100.0)
+
+
+@pytest.mark.parametrize("statuses, asks, verdict", [
+    (tens(5, unknown=2), True, "apply"),        # stretch 50; if E6, E7 are met: 70, apply
+    (tens(3, unknown=1), False, None),          # skip 30; 40 if met is still skip
+    (tens(4, unknown=1), True, "stretch"),      # skip 40; 50 if met: stretch
+])
+def test_worth_asking_only_when_the_unknowns_can_change_the_verdict(statuses, asks, verdict):
+    r = agg(TEN, statuses)
+    assert r["features"]["unknown_can_change"] is asks
+    ask = [x for x in r["reasons"] if x.startswith("worth asking")]
+    assert bool(ask) is asks and (not asks or ask[0].endswith(f"the verdict becomes {verdict}")), ask
+
+
+def test_unknowns_cannot_lift_past_a_cap_or_a_hard_conflict():
+    capped = agg(["E core"] * 4 + ["E standard"] * 6, ["missing"] + ["met"] * 3 + ["met"] * 4 + ["unknown"] * 2)
+    assert capped["verdict"] == "stretch" and capped["features"]["unknown_can_change"] is False
+    hard = agg(TEN, tens(5, unknown=5), [("hard_no", "hard")])
+    assert hard["verdict"] == "skip" and hard["features"]["unknown_can_change"] is False
+
+
 def test_logistics_requirements_are_never_scored():
     assert agg(TEN + ["E core location", "E core salary"], tens(10) + ["missing", "missing"])["score"] == 100
 
@@ -602,8 +644,9 @@ def test_weights_come_from_the_profile():
 def test_features():
     r = agg(["E core", "E standard", "D minor", "D standard"], ["met", "partial", "unknown", "met"],
             [("salary", "soft")], level="mid")
-    assert r["features"] == {"fit": 76.9, "score": 57, "core_missing": 0, "essential_met_share": 0.8,
-                             "desirable_met_share": 0.667, "unknown_share": 0.077, "soft_conflicts": 2,
+    assert r["features"] == {"fit": 76.9, "fit_known": 83.3, "fit_ceiling": 84.6, "score": 57,
+                             "core_missing": 0, "essential_met_share": 0.8, "desirable_met_share": 0.667,
+                             "unknown_share": 0.077, "unknown_can_change": False, "soft_conflicts": 2,
                              "hard_conflicts": 0, "level_gap": 1, "role_conflict": 0,
                              "steps_to_change": 1, "logistics_unknown": 0}, r["features"]
 
