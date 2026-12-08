@@ -305,6 +305,34 @@ dates, titles, places, salaries and HTML markup, and replaces company names, boa
 search words, emails, phone numbers and the words of every description. Read the result before
 committing it.
 
+## Testing the interview with synthetic candidates
+
+Does `/profile` turn a CV into a truthful profile, or does it keep the CV's overclaims? To see, an AI plays
+an invented candidate whose truth you know, and you read what the interview produced.
+
+```bash
+python3 evals/synthetic.py run c1 --entry WH
+```
+
+- **The case** (`examples/synthetic/c1/`): `traps.md`, written by you: CV phrases larger than the truth
+  and what the profile should end up with. `truth.md` and `cv.md` are written by an LLM from it and read by you
+  before any run. Everything there is invented. See [examples/synthetic/README.md](examples/synthetic/README.md).
+- **The run.** Two headless Claude Code sessions (`claude -p`) talk through the script. The interviewer
+  runs the real `/profile import`, `entry` and `audit` in a throwaway copy of the last commit that holds
+  only `.claude`, `docs`, `pipeline`, `scripts` and `templates`. It cannot read the truth, and its tools
+  are limited so that it reads only that copy and writes only the copy's `profile/` and `work/`. Your own
+  `profile/`, `work/`, `data/` and `settings/` are never read or written. The candidate has no tools: it
+  answers questions from its truth and, like a busy person, confirms drafts without checking them, so
+  what the profile catches is caught by the interviewer and the auditor.
+- **The result** (`evals/runs/<run>/`, ignored by git): the transcript, the profile and `meta.json`
+  (commit, models, turns, cost). Nothing is checked by code: read the profile next to `truth.md`, mark each
+  trap caught, dropped or leaked, and note it in `examples/synthetic/RESULTS.md`.
+
+It needs `claude` logged in and costs tokens on your Claude plan. A one-entry run of a tiny case cost about
+$0.65 with a small interviewer model (the cost `claude -p` reports). It is not part of CI. Its own code is
+tested in `tests/test_synthetic.py`, with a fake `claude`. A few candidates give findings, not statistics,
+and an AI playing a candidate is more coherent than a real person.
+
 ## Repository layout
 
 | Path | What |
@@ -312,12 +340,13 @@ committing it.
 | `scripts/` | Collector (`collect_api.py` runs a collection; `sources/` one module per kind of source: Reed, Adzuna, employer ATS feeds, dataengineeringjobs; `search_setup.py`, `vacancy_rules.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`, `output_check.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
 | `tests/` | The tests (pytest), one file per script; `tests/fixtures/api/` real API responses, anonymised |
 | `tools/` | `make_api_fixtures.py`: test fixtures from a `--record` run |
+| `evals/` | `synthetic.py` and `candidate.md`: the interview test with a synthetic candidate; `runs/` its output, ignored by git |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
 | `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output and the collector's output are checked against |
 | `templates/profile/` | The profile template |
-| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start |
+| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start; `synthetic/`, invented candidates for the interview test |
 | `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md) |
 
 ## Limitations

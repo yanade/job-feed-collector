@@ -18,4 +18,6 @@ settings/actions/
 # your real profile and the per-vacancy work of the agent pipeline: never committed
 /profile/
 /work/
+# synthetic interview runs (evals/synthetic.py): read them, note findings in examples/synthetic/RESULTS.md
+/evals/runs/
 .pytest_cache/
