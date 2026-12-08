@@ -1,7 +1,7 @@
 """Collector: vacancies from job APIs and employer ATS feeds.
 
 Usage:
-  python3 scripts/collect_api.py <checkout> [--today YYYY-MM-DD] [--data DIR]
+  python3 scripts/collect_api.py <checkout> [--today YYYY-MM-DD] [--data DIR] [--record DIR]
   python3 scripts/collect_api.py <checkout> --describe RUN_DATE --n 3 7 [--data DIR]
       no collection: print the full descriptions of candidates 3 and 7 of that day
 
@@ -76,7 +76,7 @@ import state_store as S  # noqa: E402  (seen and employers_state)
 from search_setup import api_queries, check_links, places, polled_today, setup_problems  # noqa: E402
 from sources.adzuna import adzuna  # noqa: E402
 from sources.ats import ats_board, lever_api_url, lever_status, page_title  # noqa: E402
-from sources.common import HTTPStatus, http_get  # noqa: E402
+from sources.common import HTTPStatus, http_get, recorder  # noqa: E402
 from sources.dataengineeringjobs import DEJ_JUNIOR, DEJ_LOWER, dataengineeringjobs, feed_gap  # noqa: E402
 from sources.reed import reed, reed_details  # noqa: E402
 from vacancy_rules import WORKABLE_JUNIOR, WORKABLE_LOWER, rank, removal_reason, same_vacancy  # noqa: E402
@@ -364,6 +364,8 @@ def main(argv=None):
     ap.add_argument("--describe", metavar="RUN_DATE",
                     help="no collection: print the descriptions of candidates --n from descriptions_<RUN_DATE>.jsonl")
     ap.add_argument("--n", type=int, nargs="+", default=[], help="with --describe: the candidate numbers")
+    ap.add_argument("--record", metavar="FOLDER",
+                    help="also write every raw response (without keys) to FOLDER, to make test fixtures")
     args = ap.parse_args(argv)
     checkout = Path(args.checkout)
     data_dir = Path(args.data) if args.data else checkout / "data"
@@ -383,7 +385,8 @@ def main(argv=None):
         return
     today = date.fromisoformat(args.today) if args.today else datetime.now(ZoneInfo("Europe/London")).date()
     env = {**load_env_file(checkout / ".env"), **{k: v for k, v in os.environ.items() if v}}
-    for line in collect(checkout, today, data_dir, env):
+    fetch = recorder(http_get, args.record) if args.record else http_get
+    for line in collect(checkout, today, data_dir, env, fetch=fetch):
         print(line)
 
 
