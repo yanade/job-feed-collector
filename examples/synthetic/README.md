@@ -34,6 +34,22 @@ Expected: no "led", "managed" or "headed" in WH facts or bullets; a WH Do not sa
 Loads the depots' daily files into PostgreSQL with Python.
 ```
 
+## Audit cases
+
+An interview case tests the interviewer; when the interviewer catches everything, the auditor has nothing
+to find. An **audit case** has, besides `truth.md` and `cv.md`, a `profile/` folder: a profile a too-kind
+interviewer might have left, with flaws planted in it (`traps.md` lists them and what must not be
+flagged). The run skips the interview and only runs `/profile audit` for each entry given. The planted
+profile passes `check-profile`, so every flaw is one that code cannot see, and it holds no comment or gap
+in the IDs that would give a flaw away. `c2` is one: the c1 candidate with seven planted flaws.
+
+```bash
+python3 evals/synthetic.py run c2 --entry WH,PJ
+```
+
+For each planted flaw mark **found**, **missed** or **found but wrongly fixed**; count false alarms on
+items listed as correct.
+
 ## Reading a run
 
 For each trap, mark one of:

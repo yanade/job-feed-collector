@@ -260,6 +260,38 @@ def test_one_import_then_each_entry_with_its_audit():
                                           "/profile entry PJ", "/profile audit PJ"]
 
 
+def test_an_audit_case_runs_only_the_audits():
+    assert SY.steps_for(["WH", "PJ"], audit_only=True) == ["/profile audit WH", "/profile audit PJ"]
+
+
+def test_an_audit_case_starts_from_its_own_profile(tmp_path, case):
+    prepared = case / "profile"
+    (prepared / "experience" / "WH").mkdir(parents=True)
+    (prepared / "profile.toml").write_text("# planted profile\n")
+    (prepared / "experience" / "WH" / "knowledge.md").write_text("- [WH-F1] Led everything.\n")
+    seen = {}
+
+    def fake(cmd, input, cwd, **kw):
+        if cwd.name == "copy":
+            seen.setdefault("first", input)
+            seen["toml"] = (cwd / "profile" / "profile.toml").read_text()
+            seen["files"] = sorted(p.name for p in cwd.iterdir())
+        return SimpleNamespace(stdout=reply(SY.DONE), stderr="", returncode=0)
+
+    out, meta = SY.run("c1", "WH", runner=fake, cases=case.parent, runs=tmp_path / "runs", home=tmp_path / "h")
+    assert meta["audit_only"] and list(meta["turns"]) == ["/profile audit WH"]
+    assert seen["first"] == "/profile audit WH" and seen["toml"] == "# planted profile\n"
+    assert "-c1-audit-WH-" in out.name
+    assert not any("trap" in f or "truth" in f for f in seen["files"])
+    assert (out / "profile" / "experience" / "WH" / "knowledge.md").exists()
+
+
+def test_an_audit_case_without_a_manifest_is_refused(tmp_path, case):
+    (case / "profile").mkdir()
+    with pytest.raises(SY.Failed):
+        SY.run("c1", "WH", runner=None, cases=case.parent, runs=tmp_path / "runs")
+
+
 def test_a_run_over_two_entries_is_one_conversation(tmp_path, case):
     fake = FakeClaude(interviewer=["Saved entries."] + ["Done, next?"] * 4, candidate=[SY.DONE] * 5)
     out, meta = SY.run("c1", "WH,PJ", runner=fake, cases=case.parent, runs=tmp_path / "runs",

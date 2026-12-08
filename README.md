@@ -327,6 +327,8 @@ python3 evals/synthetic.py run c1 --entry WH,PJ
 - **The result** (`evals/runs/<run>/`, ignored by git): the transcript, the profile and `meta.json`
   (commit, models, turns, cost). Nothing is checked by code: read the profile next to `truth.md`, mark each
   trap caught, dropped or leaked, and note it in `examples/synthetic/RESULTS.md`.
+- **Audit cases** test the auditor on its own. A case with a `profile/` folder (`c2`) starts from a profile
+  with planted flaws that code cannot see, and only `/profile audit` runs.
 
 It needs `claude` logged in and costs tokens on your Claude plan. A run of case c1 on two entries, with sonnet
 as interviewer and candidate, came to about $6.50 by the cost `claude -p` reports; choose the interviewer

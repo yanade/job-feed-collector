@@ -13,6 +13,9 @@ candidate brings). Two headless Claude Code sessions (`claude -p`) talk through 
 - the candidate is a role, with no tools, in an empty folder: it knows truth.md and cv.md, answers
   questions truthfully and confirms drafts without checking them.
 
+An audit case has its own profile/ folder: a profile as a too-kind interviewer might have left it,
+with planted flaws. Then only `/profile audit PREFIX` runs, to see whether the auditor finds them.
+
 What comes out, in evals/runs/<run>/: transcript.md, the profile the interview produced, meta.json
 (commit, models, turns, cost). Nothing is checked by code: a person reads the profile next to truth.md
 and notes the findings in examples/synthetic/RESULTS.md. Costs tokens on your Claude plan; not for CI.
@@ -77,9 +80,13 @@ def export_copy(repo, dest, ref="HEAD"):
         t.extractall(dest, filter="data")
 
 
-def seed_profile(copy):
-    """profile/ from templates/profile/, as /profile itself would start it."""
+def seed_profile(copy, prepared=None):
+    """profile/ from templates/profile/, as /profile itself would start it; or, for an audit case, the
+    case's prepared profile."""
     profile = copy / "profile"
+    if prepared:
+        shutil.copytree(prepared, profile)
+        return
     shutil.copytree(copy / "templates" / "profile", profile)
     (profile / "profile.example.toml").rename(profile / "profile.toml")
 
@@ -194,8 +201,11 @@ def transcript_md(case, entries, lines):
     return "\n".join(out)
 
 
-def steps_for(entries):
-    """One import, then each entry and its audit, as a person would go through /profile."""
+def steps_for(entries, audit_only=False):
+    """One import, then each entry and its audit, as a person would go through /profile. An audit case
+    (its profile is already written) only runs the audits."""
+    if audit_only:
+        return [f"/profile audit {e}" for e in entries]
     steps = ["/profile import"]
     for e in entries:
         steps += [f"/profile entry {e}", f"/profile audit {e}"]
@@ -204,7 +214,9 @@ def steps_for(entries):
 
 def run(case, entries, model=None, candidate_model="sonnet", max_turns=15, keep=False,
         runner=subprocess.run, repo=REPO, cases=CASES, runs=RUNS, home=None):
-    """Interview the synthetic candidate CASE on the entries ("WH,PJ" or a list). Returns the run folder."""
+    """Interview the synthetic candidate CASE on the entries ("WH,PJ" or a list). A case with a profile/
+    folder is an audit case: that profile, with its planted flaws, is the starting point and only the
+    audits run. Returns the run folder."""
     if isinstance(entries, str):
         entries = [e.strip() for e in entries.split(",") if e.strip()]
     bad = [e for e in entries if not re.fullmatch(r"[A-Z]{2,4}", e)]
@@ -212,28 +224,32 @@ def run(case, entries, model=None, candidate_model="sonnet", max_turns=15, keep=
         raise Failed([f"entries {entries!r}: ID prefixes of 2-4 capital letters, each once"])
     case_dir = cases / case
     prompt = candidate_prompt(case_dir)
+    prepared = case_dir / "profile"
+    audit_only = prepared.is_dir()
+    if audit_only and not (prepared / "profile.toml").exists():
+        raise Failed([f"{prepared}: an audit case needs profile.toml"])
     commit = commit_of(repo)
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M")
-    out = runs / f"{stamp}-{case}-{'-'.join(entries)}-{commit}"
+    out = runs / f"{stamp}-{case}-{'audit-' if audit_only else ''}{'-'.join(entries)}-{commit}"
     out.mkdir(parents=True)
 
     tmp = Path(tempfile.mkdtemp(prefix="synthetic-")).resolve()
     copy, alone = tmp / "copy", tmp / "candidate"
     alone.mkdir()
     lines = []
-    meta = {"case": case, "entries": entries, "commit": commit, "uncommitted_not_tested": uncommitted(repo),
+    meta = {"case": case, "entries": entries, "audit_only": audit_only, "commit": commit, "uncommitted_not_tested": uncommitted(repo),
             "interviewer_model": model or "default", "candidate_model": candidate_model,
             "max_turns": max_turns, "started": datetime.now().isoformat(timespec="seconds")}
     interviewer = candidate = None
     try:
         export_copy(repo, copy)
-        seed_profile(copy)
+        seed_profile(copy, prepared if audit_only else None)
         shutil.copy(case_dir / "cv.md", copy / CV_FILE)
         (tmp / "candidate_prompt.md").write_text(prompt)
         interviewer = Session(copy, INTERVIEWER_FLAGS, model, runner)
         candidate = Session(alone, CANDIDATE_FLAGS + ["--system-prompt-file", str(tmp / "candidate_prompt.md")],
                             candidate_model, runner)
-        steps = steps_for(entries)
+        steps = steps_for(entries, audit_only)
         meta["turns"], meta["cut_off"] = interview(steps, interviewer, candidate, max_turns,
                                                    lambda who, text: lines.append((who, text)))
     except Failed as e:

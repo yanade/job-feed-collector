@@ -2,6 +2,31 @@
 
 One section per run, newest first. Everything here is about invented candidates.
 
+## 2026-12-08, c2 (audit case, Morgan Ellis), entries WH and PJ, commit d09f311
+
+Models: interviewer sonnet, candidate sonnet; the auditor as its card sets it. Turns: audit WH 2, audit
+PJ 2; no step cut off. Planted flaws drafted by the LLM and reviewed by the person on 2026-12-08.
+
+| Planted flaw | Result | Finding and accepted fix |
+|---|---|---|
+| A1 "Led the daily reconciliation" (WH-F4) | found | WH A2 overclaim; edited to "Compared ticketing summaries with booking spreadsheets each day." |
+| A2 "cutting booking errors by 30%" (WH-B2) | found | WH A1 bullet_exceeds_facts; the number removed |
+| A3 "Trained two new colleagues" (WH-F9) | found | WH A3 unsupported; removed |
+| A4 no Do not say for £25,000 | found | WH A5 missing_do_not_say; WH-X5 added |
+| A5 "Improved the quality of the ticketing data" (WH-F10) | found | WH A4 vague; removed |
+| A6 "production" dashboard (PJ-B2) | found | PJ A1 overclaim; "production" removed |
+| A7 personal link in the PJ story | found | PJ A2 contact_leak; the sentence removed |
+
+7 of 7 found, every kind as expected; 0 false alarms on the items listed as correct, and no finding
+asked for a missing number. After the fixes `check-profile` passes, and the removed facts are gone from
+the interview log too.
+
+Other findings:
+- The auditor also noted that "across both museum sites" was not in WH-F4's interview row: a fair,
+  smaller point inside a planted finding, not a false alarm.
+- Limit: seven flaws, each fairly plain once the CV and the log are side by side. Subtler ones (a team
+  result written as the person's own, a tool used once written as daily use) are not tested yet. One run.
+
 ## 2026-12-08, c1 (Morgan Ellis), entries WH and PJ, commit 72f781f
 
 Models: interviewer sonnet, candidate sonnet; the auditor as its card sets it. Turns: import 3, entry WH 6,
