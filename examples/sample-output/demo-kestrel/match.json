@@ -1,0 +1,73 @@
+{
+  "schema_version": 4,
+  "work_id": "demo-kestrel",
+  "assessments": [
+    {
+      "req_id": "E1",
+      "status": "met",
+      "evidence": [
+        "HF-F4"
+      ],
+      "note": "Window functions and CTEs."
+    },
+    {
+      "req_id": "E2",
+      "status": "met",
+      "evidence": [
+        "HF-F1",
+        "BS-F1"
+      ],
+      "note": ""
+    },
+    {
+      "req_id": "E3",
+      "status": "met",
+      "evidence": [
+        "HF-F7"
+      ],
+      "note": ""
+    },
+    {
+      "req_id": "E4",
+      "status": "met",
+      "evidence": [
+        "GN-F1"
+      ],
+      "note": ""
+    },
+    {
+      "req_id": "D1",
+      "status": "met",
+      "evidence": [
+        "BS-F2"
+      ],
+      "note": ""
+    },
+    {
+      "req_id": "D2",
+      "status": "partial",
+      "evidence": [
+        "DC-F2"
+      ],
+      "note": "Course labs only."
+    }
+  ],
+  "conflicts": [],
+  "strengths": [
+    {
+      "text": "Python loading into PostgreSQL",
+      "evidence": [
+        "HF-B1"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "text": "Cloud only from a course",
+      "req_ids": [
+        "D2"
+      ]
+    }
+  ],
+  "summary": "Strong fit."
+}

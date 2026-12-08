@@ -882,3 +882,24 @@ def test_command_line(case, prof):
         assert code == want_code and all(w in text for w in wanted), (argv, text)
     code, text = run(base[:-1] + [str(prof), "check-audit", "HF"])
     assert code == 1 and "used twice" in text, text
+
+
+def test_the_quick_start_in_the_readme_works(tmp_path):
+    """README quick start: the demo advert and the hand-written sample agent output, no AI."""
+    readme = (REPO / "README.md").read_text()
+    sample = REPO / "examples" / "sample-output" / "demo-kestrel"
+    for step in ("prepare --file examples/vacancies/kestrel.md --id demo-kestrel",
+                 "cp examples/sample-output/demo-kestrel/*.json work/demo-kestrel/",
+                 "check-analysis demo-kestrel", "gate demo-kestrel", "check-match demo-kestrel",
+                 "match ok: apply 97/100, certain"):
+        assert step in readme, step
+    base = ["--work", str(tmp_path / "work"), "--profile", str(ALEX)]
+    assert run(base + ["prepare", "--file", str(REPO / "examples" / "vacancies" / "kestrel.md"),
+                       "--id", WID])[0] == 0
+    for name in ("analysis.json", "match.json"):
+        shutil.copy(sample / name, tmp_path / "work" / WID / name)
+    for step in ("check-analysis", "gate"):
+        code, text = run(base + [step, WID])
+        assert code == 0, text
+    code, text = run(base + ["check-match", WID])
+    assert code == 0 and "match ok: apply 97/100, certain" in text, text

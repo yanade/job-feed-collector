@@ -1,5 +1,7 @@
 # Job Feed Collector
 
+[![Tests](https://github.com/yanade/job-feed-collector/actions/workflows/tests.yml/badge.svg)](https://github.com/yanade/job-feed-collector/actions/workflows/tests.yml)
+
 A template for a job search you run yourself: collect open vacancies every day, build a full candidate
 profile with an AI interviewer that starts from your old CV and asks about everything the CV leaves
 out, and let AI agents check each vacancy against that profile, with code, not the AI, deciding the
@@ -14,6 +16,39 @@ decision on your first real vacancy.
 
 This is the public, cleaned version of a private project from my own job search. Why I built it, what
 went wrong in the first version and how I worked with AI: [BACKGROUND.md](BACKGROUND.md).
+
+## Quick start (5 minutes, no keys, no AI)
+
+You need Python 3.12 and git. Nothing here calls an API or an AI model.
+
+```bash
+git clone https://github.com/yanade/job-feed-collector.git
+cd job-feed-collector
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
+
+All tests pass in about a second: made-up data and a fake network. Then check the demo candidate and
+take one demo advert through the code steps of the pipeline:
+
+```bash
+python3 scripts/pipeline.py check-profile
+python3 scripts/pipeline.py prepare --file examples/vacancies/kestrel.md --id demo-kestrel
+cp examples/sample-output/demo-kestrel/*.json work/demo-kestrel/
+python3 scripts/pipeline.py check-analysis demo-kestrel
+python3 scripts/pipeline.py gate demo-kestrel
+python3 scripts/pipeline.py check-match demo-kestrel
+```
+
+Without a `profile/` folder the pipeline uses the invented demo candidate in `examples/alex/`. The `cp`
+line stands in for the two agents: `examples/sample-output/` holds a hand-written version of what the
+Vacancy Analyst and the Match Scorer write. Code checks every quote and cited ID, runs the gates and the
+logistics, and computes the score and the verdict: `match ok: apply 97/100, certain`. Read the result in
+`work/demo-kestrel/report.md`.
+
+Next: run the agents themselves on the demo (`/vacancy` in Claude Code, [below](#try-it-on-the-demo-candidate)),
+or set up your own search and keys ([Running it](#running-it)), or follow
+[docs/getting_started.md](docs/getting_started.md) from your own copy to your first real decision.
 
 ## How it works
 
@@ -263,7 +298,7 @@ runs the agents and costs tokens.
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
 | `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output and the collector's output are checked against |
 | `templates/profile/` | The profile template |
-| `examples/` | The invented demo candidate, adverts and golden expectations |
+| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start |
 | `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md) |
 
 ## Limitations
