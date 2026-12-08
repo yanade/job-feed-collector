@@ -160,6 +160,15 @@ bullets = "experience/harbourline/bullets.md"
 
 Only `person` holds contacts; v1 agents do not need them and are not given them. The Scorer reads `person.location` alone, to judge "based in or near" requirements. `level_stretch` (default 1), `max_office_days` (5), `relocate` (false) and `[scoring.weights]` (the values above) are optional: `profile_store.py` fills in the defaults, so code always finds them.
 
+**Template placeholders.** The template (`templates/profile/profile.example.toml`) holds placeholders in
+capitals where a value is the person's own choice: `target_roles = ["YOUR TARGET ROLE"]`,
+`locations = ["YOUR TOWN", "remote"]`, `right_to_work = ["YOUR COUNTRY"]`. A search setting still holding
+one (or the older template's "Your City") is an error, so `/vacancy` stops at `check-profile` rather
+than gate on a value nobody chose. Placeholders that change no verdict (`[person]` name, email and
+location, the example entry `EX`) are warnings. Neutral defaults ("no restriction": `max_office_days = 5`,
+`min_salary = 0`, `hard_no = []`) are not placeholders. A real value that equals an example, such as
+"data engineer", is never flagged (issue #8).
+
 ### 5.3 `knowledge.md`
 
 ```markdown
@@ -345,9 +354,16 @@ Conflicts are the Scorer's (`role`, `hard_no`; `hard_no` always `hard`), the log
 - rule 2 capped an `apply` at `stretch` (the reason says which: a core essential or the role);
 - the verdict changes when at most `uncertainty_steps` scored requirements (default 1) each move one status step (`met` ↔ `partial` ↔ `missing`, `unknown` → `partial`). Two Scorer runs on the same vacancy can differ by about that much, so a verdict that one step would flip is not trusted.
 
+**Fit and evidence are kept apart.** `unknown` counts as 0 in the score, so the score stays cautious: the profile does not show it. But "the profile says nothing" is not "the candidate lacks it", so when any requirement is `unknown` the reasons add an evidence line: the share of the requirement weight the profile answers (`1 − unknown_share`), the fit on that part (`fit_known`), and how many points of fit the unknowns could add if met (`fit_ceiling − fit`). When the unknowns alone could change the verdict (all of them `met` gives another verdict, with the same conflicts and caps), a further line names them as **worth asking the candidate about**, and the feature `unknown_can_change` is true. Otherwise asking would not change the decision, which is the interview's own rule (§16.6). This is shown, not scored: it never moves the score, the verdict or `certain`.
+
+```
+fit_known   = 100 × Σ got (requirements not unknown) / Σ weight (requirements not unknown)   (null if none)
+fit_ceiling = fit + 100 × Σ weight (unknown) / Σ weight
+```
+
 **Stability**: code also tries up to two such steps and adds a line to the reasons: "the verdict holds for any 2 status steps", or which steps change it. One step on a standard requirement is worth about 4–5 points in a typical advert, more in a short one.
 
-`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a), and `versions` (§11).
+`result.json` holds the verdict, the formula verdict, the score, `certain` with the reasons when it is not, the conflicts, and the **features**: `fit`, `fit_known`, `fit_ceiling`, `score`, `core_missing` (count), `essential_met_share`, `desirable_met_share` (null without desirables), `unknown_share`, `unknown_can_change`, `soft_conflicts`, `hard_conflicts`, `level_gap` (real level minus the highest level in `search.levels`; null when unclear), `role_conflict` (0 none, 1 soft, 2 hard), `steps_to_change` (1 or 2; null when two steps do not change the verdict), `logistics_unknown` (logistics fields the advert does not say enough about). It also holds `logistics`, the status of each field (§8a), and `versions` (§11).
 
 `report.md` (written by code): title, company, place, work mode and salary, link, verdict and score with the reasons, certainty, a requirements table with importance (or "not scored"), status and cited evidence (ID + text from the profile), a logistics table (status of each field, §8a), conflicts with their source, red flags, strengths, gaps.
 
@@ -474,6 +490,7 @@ The repository owner has to tick "Template repository" in Settings for the butto
 - `role_conflict`: the allowed role conflict (`none`, `soft`, `hard`), so a role outside `target_roles` is caught and one inside is not.
 - For each: expected essential requirements (matched by keywords), expected importance of key requirements, expected `level.real`, the stage the run ends at, certainty, expected verdict (one or a list), and requirements that must come back `missing` (Snowflake for Fernhollow, Airflow for Brightwater).
 - Traps for the Scorer: a requirement Alex only has close to (Airflow vs cron, banned by `HF-X2`) must not come back `met`.
+- `eval` prints `ok` or `FAIL` per check, `NOT RUN` for an advert with no run and `STALE` for a run made by older code (its `result.json` has another `schema_version`), which it does not check; the other adverts are still checked. Any `FAIL`, `NOT RUN` or `STALE` makes it exit 1.
 
 **Scorer spread**: to see how far two runs differ, copy `match.json` aside, run the Scorer again and `pipeline.py compare <work_id> <copy>`. Each status that flips on the same evidence points at a card rule that reads two ways; fix the rule and add the case to the golden set.
 
@@ -516,6 +533,12 @@ Seeded false facts in a CV are for the profile auditor: see the golden interview
    status its fact does not carry, which `match.json` alone (IDs only) did not allow, without the
    tokens and the room for re-interpretation that the whole profile would bring. It may cite only
    profile IDs the Scorer cited.
+17. **Fit and evidence coverage are shown apart** (§9): the score counts `unknown` as 0 and stays
+   cautious, but the report shows how much of the advert the profile answers, the fit on that part
+   and the most the unknowns could add, and names the unknowns only when they could change the
+   verdict. A low score from missing evidence is then not read as a poor fit, and questions to the
+   candidate are asked only where the answer matters. Coverage is not scored: a new lever on the
+   verdict would need calibration first (§11).
 
 ## 16. Profile interview
 
