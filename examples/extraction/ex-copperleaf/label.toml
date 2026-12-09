@@ -1,0 +1,33 @@
+done = true
+note = "invented example"
+
+[logistics]
+work_mode = "hybrid"
+office_days_per_week = 2
+sponsorship = "unclear"
+country = "UK"
+locations = ["Bristol"]
+
+[logistics.salary]
+min = 32000
+max = 36000
+currency = "GBP"
+period = "year"
+
+[level]
+real = "junior"
+
+[role]
+accepted = ["data engineer"]
+
+[[requirement]]
+quote = "Strong SQL, including window functions."
+core = true
+
+[[requirement]]
+quote = "Python for data pipelines."
+core = true
+
+[[requirement]]
+quote = "Experience with Git and code review."
+core = false

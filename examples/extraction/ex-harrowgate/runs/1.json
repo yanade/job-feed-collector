@@ -1,0 +1,118 @@
+{
+ "model": "hand-written example",
+ "card": null,
+ "commit": null,
+ "label": "7cda0262f1e9",
+ "at": "2026-12-08T00:00:00",
+ "retried": false,
+ "ok": true,
+ "analysis": {
+  "schema_version": 3,
+  "work_id": "ex-harrowgate",
+  "requirements": [
+   {
+    "id": "E1",
+    "kind": "essential",
+    "category": "tool",
+    "importance": "core",
+    "importance_note": "From the advert.",
+    "text": "SQL",
+    "quote": "Solid SQL and data modelling.",
+    "years": null
+   },
+   {
+    "id": "E2",
+    "kind": "essential",
+    "category": "skill",
+    "importance": "core",
+    "importance_note": "From the advert.",
+    "text": "Data modelling",
+    "quote": "Solid SQL and data modelling.",
+    "years": null
+   },
+   {
+    "id": "E3",
+    "kind": "essential",
+    "category": "skill",
+    "importance": "standard",
+    "importance_note": "From the advert.",
+    "text": "Python",
+    "quote": "Python and pandas.",
+    "years": null
+   },
+   {
+    "id": "E4",
+    "kind": "essential",
+    "category": "tool",
+    "importance": "standard",
+    "importance_note": "From the advert.",
+    "text": "pandas",
+    "quote": "Python and pandas.",
+    "years": null
+   },
+   {
+    "id": "E5",
+    "kind": "essential",
+    "category": "experience",
+    "importance": "standard",
+    "importance_note": "From the advert.",
+    "text": "3 years in data",
+    "quote": "Three years of experience in a data role.",
+    "years": null
+   }
+  ],
+  "role": {
+   "text": "analytics engineer",
+   "quote": "Junior Analytics Engineer, Leeds office."
+  },
+  "level": {
+   "stated": "junior",
+   "real": "junior",
+   "quotes": [
+    "Junior Analytics Engineer, Leeds office."
+   ],
+   "note": ""
+  },
+  "logistics": {
+   "country": "UK",
+   "locations": [
+    "Bristol"
+   ],
+   "work_mode": "onsite",
+   "office_days_per_week": null,
+   "sponsorship": "not_offered",
+   "salary": {
+    "min": null,
+    "max": null,
+    "currency": null,
+    "period": null
+   },
+   "quotes": [
+    "We cannot offer visa sponsorship for this role."
+   ]
+  },
+  "red_flags": [],
+  "keywords": [
+   {
+    "term": "SQL",
+    "req_ids": [
+     "E1"
+    ]
+   },
+   {
+    "term": "Data modelling",
+    "req_ids": [
+     "E2"
+    ]
+   },
+   {
+    "term": "Python",
+    "req_ids": [
+     "E3"
+    ]
+   }
+  ],
+  "summary": "Invented example."
+ },
+ "cost_usd": 0
+}

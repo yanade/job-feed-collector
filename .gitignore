@@ -20,4 +20,7 @@ settings/actions/
 /work/
 # synthetic interview runs (evals/synthetic.py): read them, note findings in examples/synthetic/RESULTS.md
 /evals/runs/
+# extraction eval (evals/extraction.py): real adverts are other people's text, so the set stays local
+/evals/extraction/
+examples/extraction/report.md
 .pytest_cache/

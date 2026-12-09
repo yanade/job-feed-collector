@@ -336,6 +336,35 @@ with `--model`. It is not part of CI. Its own code is
 tested in `tests/test_synthetic.py`, with a fake `claude`. A few candidates give findings, not statistics,
 and an AI playing a candidate is more coherent than a real person.
 
+## Measuring the Vacancy Analyst on real adverts
+
+The golden set uses invented adverts. How often does the Analyst read a real advert wrongly, and how often
+does that change what the gates and the logistics checks decide? You label real adverts by hand, then the
+Analyst runs on them and code compares.
+
+```bash
+python3 evals/extraction.py pick --data data --random 15     # random adverts, each with a blank label.toml
+python3 evals/extraction.py hard --data data                 # adverts that look hard; add some with add --key
+python3 evals/extraction.py run --runs 2                     # only adverts whose label says done = true
+python3 evals/extraction.py score                            # report.md
+```
+
+- **Blind labels.** You fill `label.toml` (work mode, office days, sponsorship, country, towns, salary, real
+  level, accepted role names, the essential requirements with a quote and whether each is core) before any run
+  exists; `run` refuses an unlabelled advert, and `score` flags a label changed after its runs.
+- **What is counted:** each field right, missed, invented or wrong; decision-changing errors, found by running
+  `gates()` and `logistics()` on your label and on the Analyst's output under four invented search settings;
+  requirements found, extra, core lost, and how the Analyst's split moves the fit; whether two runs agree.
+  Every share comes with a 95% interval, because 25 adverts give findings with wide error bars.
+- **Where things live:** the set is in `evals/extraction/`, ignored by git, because real adverts are other
+  people's text. `examples/extraction/` is an invented set with ready runs:
+  `python3 evals/extraction.py --set examples/extraction score` shows a report with no AI.
+
+The design and the labelling rules are in [docs/extraction_eval.md](docs/extraction_eval.md). `run` uses
+`claude -p` with the vacancy-analyst card, in a throwaway folder that holds only the advert and the schema,
+and costs tokens on your Claude plan; it is not part of CI. The scoring code is tested in
+`tests/test_extraction.py` with a fake `claude`.
+
 ## Repository layout
 
 | Path | What |
@@ -343,14 +372,14 @@ and an AI playing a candidate is more coherent than a real person.
 | `scripts/` | Collector (`collect_api.py` runs a collection; `sources/` one module per kind of source: Reed, Adzuna, employer ATS feeds, dataengineeringjobs; `search_setup.py`, `vacancy_rules.py`, `collect.py`, `employers.py`, `state_store.py`, `collector_settings.py`, `output_check.py`), pipeline (`pipeline.py`, `profile_store.py`, `schema_check.py`) |
 | `tests/` | The tests (pytest), one file per script; `tests/fixtures/api/` real API responses, anonymised |
 | `tools/` | `make_api_fixtures.py`: test fixtures from a `--record` run |
-| `evals/` | `synthetic.py` and `candidate.md`: the interview test with a synthetic candidate; `runs/` its output, ignored by git |
+| `evals/` | `synthetic.py` and `candidate.md`: the interview test with a synthetic candidate; `runs/` its output, ignored by git; `extraction.py`: the Analyst measured on hand-labelled real adverts, its set in `extraction/`, ignored by git |
 | `settings/` | Examples of your search settings; your own versions, ignored by git |
 | `.github/workflows/` | `collect.yml`, the collection run; `tests.yml`, the tests on every push and pull request |
 | `.claude/agents/`, `.claude/commands/` | The agents (vacancy-analyst, match-scorer, verdict-judge, profile-auditor) and the `/vacancy` and `/profile` commands |
 | `pipeline/` | `roles.md` (who does what) and the JSON schemas the agents' output and the collector's output are checked against |
 | `templates/profile/` | The profile template |
-| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start; `synthetic/`, invented candidates for the interview test |
-| `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md) |
+| `examples/` | The invented demo candidate, adverts, golden expectations and hand-written sample agent output for the quick start; `synthetic/`, invented candidates for the interview test; `extraction/`, invented labelled adverts for the extraction eval |
+| `docs/` | [getting_started.md](docs/getting_started.md), [profile_guide.md](docs/profile_guide.md), [spec_v1.md](docs/spec_v1.md), [extraction_eval.md](docs/extraction_eval.md) |
 
 ## Limitations
 
