@@ -1,0 +1,27 @@
+done = true
+note = "invented example: agency, day rate"
+
+[logistics]
+work_mode = "remote"
+sponsorship = "unclear"
+locations = []
+
+[logistics.salary]
+min = 350
+max = 350
+currency = "GBP"
+period = "day"
+
+[level]
+real = "mid"
+
+[role]
+accepted = ["data engineer"]
+
+[[requirement]]
+quote = "Airflow in production."
+core = true
+
+[[requirement]]
+quote = "AWS (S3, Glue)."
+core = true

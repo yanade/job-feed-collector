@@ -1,0 +1,108 @@
+{
+ "model": "hand-written example",
+ "card": null,
+ "commit": null,
+ "label": "0b576070b9d6",
+ "at": "2026-12-08T00:00:00",
+ "retried": false,
+ "ok": true,
+ "analysis": {
+  "schema_version": 3,
+  "work_id": "ex-copperleaf",
+  "requirements": [
+   {
+    "id": "E1",
+    "kind": "essential",
+    "category": "tool",
+    "importance": "core",
+    "importance_note": "From the advert.",
+    "text": "SQL",
+    "quote": "Strong SQL, including window functions.",
+    "years": null
+   },
+   {
+    "id": "E2",
+    "kind": "essential",
+    "category": "skill",
+    "importance": "core",
+    "importance_note": "From the advert.",
+    "text": "Python",
+    "quote": "Python for data pipelines.",
+    "years": null
+   },
+   {
+    "id": "E3",
+    "kind": "essential",
+    "category": "tool",
+    "importance": "standard",
+    "importance_note": "From the advert.",
+    "text": "Git",
+    "quote": "Experience with Git and code review.",
+    "years": null
+   },
+   {
+    "id": "D1",
+    "kind": "desirable",
+    "category": "tool",
+    "importance": "minor",
+    "importance_note": "From the advert.",
+    "text": "dbt",
+    "quote": "Some exposure to dbt.",
+    "years": null
+   }
+  ],
+  "role": {
+   "text": "data engineer",
+   "quote": "Junior Data Engineer"
+  },
+  "level": {
+   "stated": "junior",
+   "real": "junior",
+   "quotes": [
+    "We are hiring a Junior Data Engineer to join our analytics platform team."
+   ],
+   "note": ""
+  },
+  "logistics": {
+   "country": "UK",
+   "locations": [
+    "Bristol"
+   ],
+   "work_mode": "hybrid",
+   "office_days_per_week": 2,
+   "sponsorship": "unclear",
+   "salary": {
+    "min": 32000,
+    "max": 36000,
+    "currency": "GBP",
+    "period": "year"
+   },
+   "quotes": [
+    "This is a hybrid role: two days a week in our Bristol office."
+   ]
+  },
+  "red_flags": [],
+  "keywords": [
+   {
+    "term": "SQL",
+    "req_ids": [
+     "E1"
+    ]
+   },
+   {
+    "term": "Python",
+    "req_ids": [
+     "E2"
+    ]
+   },
+   {
+    "term": "Git",
+    "req_ids": [
+     "E3"
+    ]
+   }
+  ],
+  "summary": "Invented example."
+ },
+ "cost_usd": 0
+}

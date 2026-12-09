@@ -1,0 +1,26 @@
+done = true
+note = "invented example: the header says Bristol, the text says Leeds"
+
+[logistics]
+work_mode = "hybrid"
+office_days_per_week = 3
+sponsorship = "not_offered"
+locations = ["Leeds"]
+
+[level]
+real = "mid"
+
+[role]
+accepted = ["analytics engineer"]
+
+[[requirement]]
+quote = "Solid SQL and data modelling."
+core = true
+
+[[requirement]]
+quote = "Python and pandas."
+core = false
+
+[[requirement]]
+quote = "Three years of experience in a data role."
+core = true
