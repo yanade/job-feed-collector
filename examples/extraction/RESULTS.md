@@ -3,6 +3,35 @@
 One section per run, newest first. Numbers and short descriptions only: the adverts, labels and runs
 are real people's text and stay in the git-ignored `evals/extraction/`. Intervals are 95% Wilson.
 
+## 2026-12-09, level rules in the Analyst card, same 25 adverts, branch `analyst-level`
+
+Change: `level.real` in `.claude/agents/vacancy-analyst.md` now spells out the ladder the labels use
+(years, mentoring, ownership, managing people) and says when to answer `unclear` instead of falling
+back to `mid`. Nothing else in the card changed. Same set, same blind labels, 50 new runs, failed
+checks: 0. The first runs are kept locally as `runs-v1/`.
+
+**Caveat:** the problem was found on these 25 adverts, so the gain measured on them is optimistic.
+A clean number needs adverts the card was not written against.
+
+| | Before | After |
+|---|---|---|
+| Adverts with a decision-changing error | 4/25 (16%, 6–35%) | 2/25 (8%, 2–25%) |
+| of them from level | 3 | 0 |
+| level correct | 18/25 (72%, 52–86%) | 21/25 (84%, 65–94%) |
+| level errors | 4 invented `mid`, 3 one step too low | 3 missed (`unclear` for a labelled `mid`), 1 invented `mid` |
+| Essential requirements found | 155/159 | 155/159 |
+| Items: Analyst / label; core extra | 327 / 159; 58 | 312 / 159; 66 |
+| Stability | 25/25 | 25/25 |
+
+- Every level error now points to `unclear`, which passes the gates, so none changes a decision.
+- The two decision-changing errors left: the borderline office-days advert from the first run, and a
+  new one: on the advert asking for "sole UK nationality" both new runs answered sponsorship
+  `unclear` where the first run said `not_offered`, so under `visa` the right-to-work gate no longer
+  fires. The card's sponsorship rule did not change; this is run-to-run variation the old runs
+  happened to get right.
+- Other new single-field misses, none changing a decision: a district added to the office town, a
+  `day` period with no figure ("competitive day rate").
+
 ## 2026-12-09, 25 real adverts, 2 runs each, branch `extraction-eval`
 
 Set: 25 UK and abroad adverts from a collector run of 3–4 December 2026 (dataengineeringjobs, reed,

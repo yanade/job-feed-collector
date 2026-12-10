@@ -37,8 +37,18 @@ The coordinator gives you two paths:
 - `role`: the role the advert is for, in plain lower-case words and without the level or the
   company (`data engineer`, `full-stack developer`, `qa engineer`), with the quote it comes from,
   usually the title. If the title is vague ("Graduate Programme"), take the role from the main duties.
-- `level.stated` from the title and wording; `level.real` from evidence: years asked, ownership,
-  on-call, scope. Give the quotes behind `real` and a one-line `note`.
+- `level.stated` from the title and wording; `unclear` when they name no level.
+- `level.real`: what the work asks, from evidence in the advert, not from the title:
+  - `entry`: no experience needed (graduate, apprentice, trainee).
+  - `junior`: up to about 2 years, or work done under guidance.
+  - `mid`: about 2–5 years, or independent work stated as a requirement.
+  - `senior`: 5+ years; or owning systems or architecture, mentoring others, on-call ownership;
+    or "extensive" experience asked in the role's core skills.
+  - `lead`: managing people (line management, "managing team members") or leading a team or function.
+  - `unclear`: none of these signals. Do not fall back to `mid`: salary, the tech stack and the work
+    being hands-on are not evidence of a level. An advert that hires at several levels is `unclear`.
+  - Years asked outweigh wording: "junior" in the title with 3+ years asked is `mid`.
+  Give the quotes behind `real` and a one-line `note`.
 - `logistics`, only from what the advert says (null, empty or `unclear` when it is silent):
   - `country`: where the job is, as a common English name or short form (UK, Ireland, US).
   - `locations`: the office towns or cities; empty when fully remote or not stated.
