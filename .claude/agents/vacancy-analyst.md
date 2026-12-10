@@ -53,7 +53,9 @@ The coordinator gives you two paths:
   - `country`: where the job is, as a common English name or short form (UK, Ireland, US).
   - `locations`: the office towns or cities; empty when fully remote or not stated.
   - `work_mode` and `office_days_per_week` (0–5; null when not stated).
-  - `sponsorship`: `offered`, `not_offered` (the advert says so) or `unclear`.
+  - `sponsorship`: `offered` (the advert says it sponsors a visa); `not_offered` when it says it does
+    not, or asks for an existing right to work, a nationality or a clearance that needs one ("must
+    have the right to work in the UK", "sole UK nationality"); else `unclear`.
   - `salary`: numbers only, `period` year, month, day or hour; nulls when there is no figure.
   - `quotes`: the lines these rest on.
 - Red flags only with a quote: level_mismatch, sponsorship (none offered), location, salary, agency,
