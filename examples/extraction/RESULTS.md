@@ -3,6 +3,42 @@
 One section per run, newest first. Numbers and short descriptions only: the adverts, labels and runs
 are real people's text and stay in the git-ignored `evals/extraction/`. Intervals are 95% Wilson.
 
+## 2026-12-15, duties are not requirements, same 25 adverts, branch `requirement-split`
+
+Two changes to the Analyst card are measured together: duties are no longer copied in as requirements
+(new), and a required right to work, nationality or clearance reads as sponsorship `not_offered`
+(added on `analyst-level`, first measured here). Same set, same blind labels, 50 new runs (10 on
+11 December, 40 on 15 December), failed checks: 0. The same caveat applies: these adverts are the
+ones the problem was found on.
+
+**The split improved; decisions got worse.**
+
+| | Before | After |
+|---|---|---|
+| Essential requirements found | 155/159 | 156/159 |
+| Items: Analyst / label | 312 / 159 | 272 / 159 |
+| Extra items matching no label | 54 | 10 |
+| Core extra | 66 | 17 |
+| Core lost | 5/62 | 9/62 |
+| Demoted to desirable | 0 | 2 |
+| Worst share shift | 39 points | 24 points |
+| Adverts with a decision-changing error | 2/25 (8%, 2–25%) | 6/25 (24%, 11–43%) |
+| level correct | 21/25 | 20/25 |
+| sponsorship correct | 24/25 | 22/25 |
+| Stability | 25/25 | 23/25 |
+
+The six adverts with a decision-changing error:
+- Three ask for security clearance and are labelled `unclear`; the Analyst now answers `not_offered`,
+  so the right-to-work gate fires under `visa`. The "sole UK nationality" advert the rule was written
+  for is now right.
+- Two senior roles now read as `unclear`, so the level gate no longer fires. Both were right in the
+  two earlier evals. Likely cause, not proven: the Analyst stops using duties as evidence of level too.
+- The borderline office-days advert from the first run.
+
+**Changed after this run, not rerun:** the card now says that duties still count as evidence for the
+level and for `core`, and that security clearance alone, or a nationality limit on only some posts,
+is `unclear`. The numbers above are for the card before these two fixes; their effect is not measured.
+
 ## 2026-12-09, level rules in the Analyst card, same 25 adverts, branch `analyst-level`
 
 Change: `level.real` in `.claude/agents/vacancy-analyst.md` now spells out the ladder the labels use
