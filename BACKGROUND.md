@@ -2,7 +2,7 @@
 
 ## Why I built it
 
-I am looking for my first commercial data engineering role in the UK. I wanted to automate my job search from start to finish: find open junior vacancies every morning, then tailor my CV to each role I decide to apply for. This repository is the first half, the vacancy collection. The CV half stays private because it is built on my personal data.
+I am looking for my first commercial data engineering role in the UK. I wanted to automate my job search from start to finish: find open junior vacancies every morning, then tailor my CV to each role I decide to apply for. This repository covers the first part of that: it collects vacancies, builds a candidate profile through an interview, and compares each vacancy with the profile to help decide whether to apply. Tailoring the CV stays in a separate private project because it is built on my personal data.
 
 Checking every job board by hand took a lot of time and gave very little back. The same vacancy appeared on several sites, searches for junior roles returned senior ones, and some adverts had already closed by the time I opened them. I wanted one short list each morning with only new, open roles at my level.
 
@@ -58,13 +58,16 @@ Some sites have no API that allows automated collection, but they send job alert
 - **State behind one module.** All reads and writes of state go through `scripts/state_store.py`, so the storage can change without touching the collector logic. State is written through a temporary file, so a failed run cannot leave half a JSON file.
 - **No third-party packages.** Everything runs on the Python standard library.
 
-## How I used AI in this project
+## My role and how I used AI
 
-In this project I made a deliberate choice: Claude Code wrote the code and the tests. I wanted to see how well AI works with minimal human control, when it is given only a general outline of the task. My part was to set the requirements, make the design decisions described above and review the work.
+I led this project from the idea to the result. I defined the problem, set the requirements, chose the sources, made the design decisions described above and decided what was good enough to keep. Claude Code was my implementation tool: it worked to my requirements, and nothing was accepted without my review.
 
-I read all the code after Claude Code wrote it and checked the key parts. I also checked facts: I compared the output with the real vacancies and their sources, and when something looked wrong, I asked Claude Code to add local tests that would catch it.
+- **Design.** The main decisions are mine: collect through official APIs and feeds instead of web search, count a vacancy as open only if it is in today's feed, keep state between runs, and keep every personal setting out of the code so that anyone can use the template for their own search.
+- **Code review.** I read all the code, checked how it works and had it corrected where it did not do what I needed.
+- **Testing.** I coordinated the tests: I decided what they had to cover and compared their results with what I expected. When something looked wrong, I asked for a new test that would catch it.
+- **Checking against reality.** I compared the output with the real vacancies and their sources, opening the links myself. This is how I found that the first version marked closed vacancies as open.
 
-The result answered my question. The first version, built on a general outline, gave confident results that were mostly wrong: in one run 21 of 32 vacancies it read were closed or would not open, and in another only 1 of 5 shortlisted vacancies was still open. Once I described how the collection should work from a data engineering point of view (official APIs and feeds, one clear rule for what counts as open, state between runs), the AI produced a much more reliable result. In its first full run the new collector gathered 93 vacancies, 83 of them with the full advert text, so most did not need to be opened page by page. Knowing how a system should work made the AI far more effective.
+The project also showed me why this role matters. The first version, built from only a general outline, gave confident results that were mostly wrong: in one run 21 of the 32 vacancies it read were closed or would not open, and in another only 1 of 5 shortlisted vacancies was still open. I found the causes, rejected the approach and redesigned the collection from a data engineering point of view. In its first full run the new collector gathered 93 vacancies, 83 of them with the full advert text, so most did not need to be opened page by page. AI made the work faster; the result depended on knowing how the system should work and checking that it did.
 
 ## Next steps
 
