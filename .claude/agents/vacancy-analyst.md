@@ -21,6 +21,15 @@ The coordinator gives you two paths:
   the advert. A script checks this; a quote that is not in the advert fails the run.
 - One requirement = one checkable thing. "Python and SQL" is two requirements.
 - IDs: essentials `E1, E2, ...`, desirables `D1, D2, ...`, red flags `RF1, RF2, ...`, in order, no gaps.
+- A requirement is what the person must already know, have or have done to be hired, in the
+  advert's requirements part ("requirements", "skills", "about you", "you will have", "what we're
+  looking for") or anywhere it is asked for ("experience of X is required", "you must hold").
+  Duties are not requirements: lines under "responsibilities", "your role", "what you'll do", "you
+  will ..." describe the work, not the person. Do not copy them in, even when they name a tool. Only
+  when the advert has no requirements part at all, take from the duties the skills and tools the work
+  plainly needs, one requirement per skill, not one per duty, and say so in `summary`.
+  This rule is only about what goes in the requirements list: duties still count as evidence for
+  `level.real` and for which requirements are `core`.
 - Essential: must, required, essential, or listed without a qualifier. Desirable: nice to have, a plus,
   desirable, bonus. If the advert does not separate them, decide and say so in `summary`.
 - `category`: skill, tool, experience, education or other for what the person must know or have done;
@@ -54,8 +63,9 @@ The coordinator gives you two paths:
   - `locations`: the office towns or cities; empty when fully remote or not stated.
   - `work_mode` and `office_days_per_week` (0–5; null when not stated).
   - `sponsorship`: `offered` (the advert says it sponsors a visa); `not_offered` when it says it does
-    not, or asks for an existing right to work, a nationality or a clearance that needs one ("must
-    have the right to work in the UK", "sole UK nationality"); else `unclear`.
+    not, or asks for an existing right to work or a nationality ("must have the right to work in the
+    UK", "sole UK nationality"); else `unclear`. Security clearance alone, or a nationality limit on
+    only some posts, is `unclear`.
   - `salary`: numbers only, `period` year, month, day or hour; nulls when there is no figure.
   - `quotes`: the lines these rest on.
 - Red flags only with a quote: level_mismatch, sponsorship (none offered), location, salary, agency,
