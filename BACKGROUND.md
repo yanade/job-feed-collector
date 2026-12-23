@@ -58,9 +58,9 @@ Some sites have no API that allows automated collection, but they send job alert
 - **State behind one module.** All reads and writes of state go through `scripts/state_store.py`, so the storage can change without touching the collector logic. State is written through a temporary file, so a failed run cannot leave half a JSON file.
 - **No third-party packages.** Everything runs on the Python standard library.
 
-## My role and how I used AI
+## My role
 
-I led this project from the idea to the result. I defined the problem, set the requirements, chose the sources, made the design decisions described above and decided what was good enough to keep. Claude Code was my implementation tool: it worked to my requirements, and nothing was accepted without my review.
+I led this project from the idea to the result. I defined the problem, set the requirements, chose the sources, made the design decisions described above and decided what was good enough to keep. I used AI-assisted development: the implementation followed my requirements, and nothing was accepted without my review.
 
 - **Design.** The main decisions are mine: collect through official APIs and feeds instead of web search, count a vacancy as open only if it is in today's feed, keep state between runs, and keep every personal setting out of the code so that anyone can use the template for their own search.
 - **Code review.** I read all the code, checked how it works and had it corrected where it did not do what I needed.

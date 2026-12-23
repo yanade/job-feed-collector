@@ -14,8 +14,10 @@ machine. An invented demo candidate and five invented adverts make it run out of
 **New here?** [docs/getting_started.md](docs/getting_started.md) walks you from your own copy to a
 decision on your first real vacancy.
 
-This is the public, cleaned version of a private project from my own job search. Why I built it, what
-went wrong in the first version and how I worked with AI: [BACKGROUND.md](BACKGROUND.md).
+This is the public, cleaned version of a private project from my own job search. I designed it end to
+end: the requirements, the sources, the architecture, the rules for the agents and the way their
+output is tested. Why I started it, what went wrong in the first version and how I worked:
+[BACKGROUND.md](BACKGROUND.md).
 
 ## Quick start (5 minutes, no keys, no AI)
 
