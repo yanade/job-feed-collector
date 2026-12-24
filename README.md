@@ -98,6 +98,20 @@ collector uses its public widget endpoint and warns when it returns nothing. Adz
 that matches nothing with a normal empty reply, so the summary warns about that too. Vacancy data from
 dataengineeringjobs.co.uk is published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+### Check a title before collecting
+
+When a query returns nothing, compare a shorter title with the original phrase.
+The [Jobs API](https://thejobsapi.com/) preview makes one request and prints up to ten
+postings. It skips the daily collection and writes no files.
+
+- **Try with free sample jobs** using
+  `python3 scripts/collect_api.py . --preview-thejobsapi sample intern`.
+  This searches 500 US jobs refreshed daily at midnight UTC. It sends no key.
+- **Connect your account** for a UK search. Set `THEJOBSAPI_KEY` in your environment
+  or local `.env`, then run
+  `python3 scripts/collect_api.py . --preview-thejobsapi account "data engineer"`.
+  This requires UK access and uses your account allowance.
+
 ### What a run does
 
 1. **Checks the setup.** With no role words, a running job-board row without a query, or nothing to

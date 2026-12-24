@@ -21,6 +21,9 @@ TIMEOUT = 30
 def http_get(url, headers=None):
     """(status, final url, body text). Never raises on an HTTP error status."""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    # Keep bearer credentials on the original request if the server redirects.
+    if req.get_header("Authorization", "").startswith("Bearer "):
+        req.add_unredirected_header("Authorization", req.headers.pop("Authorization"))
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return r.status, r.geturl(), r.read().decode("utf-8", "replace")
