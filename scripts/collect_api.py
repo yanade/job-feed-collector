@@ -79,6 +79,7 @@ from sources.ats import ats_board, lever_api_url, lever_status, page_title  # no
 from sources.common import HTTPStatus, http_get, recorder  # noqa: E402
 from sources.dataengineeringjobs import DEJ_JUNIOR, DEJ_LOWER, dataengineeringjobs, feed_gap  # noqa: E402
 from sources.reed import reed, reed_details  # noqa: E402
+from sources.thejobsapi import PreviewError, preview  # noqa: E402
 from vacancy_rules import WORKABLE_JUNIOR, WORKABLE_LOWER, rank, removal_reason, same_vacancy  # noqa: E402
 
 TRIGGERS = {"workflow_dispatch": "manual (Run workflow)", "schedule": "schedule"}
@@ -368,9 +369,28 @@ def main(argv=None):
     ap.add_argument("--n", type=int, nargs="+", default=[], help="with --describe: the candidate numbers")
     ap.add_argument("--record", metavar="FOLDER",
                     help="also write every raw response (without keys) to FOLDER, to make test fixtures")
+    ap.add_argument("--preview-thejobsapi", nargs=2, metavar=("MODE", "TITLE"),
+                    help="check one title against the US sample or UK account, without collecting")
     args = ap.parse_args(argv)
     checkout = Path(args.checkout)
     data_dir = Path(args.data) if args.data else checkout / "data"
+    if args.preview_thejobsapi:
+        if args.describe or args.record:
+            ap.error("preview cannot be combined with --describe or --record")
+        mode, title = args.preview_thejobsapi
+        key = ""
+        if mode == "account":
+            key = os.getenv("THEJOBSAPI_KEY") or load_env_file(checkout / ".env").get("THEJOBSAPI_KEY", "")
+        try:
+            label, jobs = preview(http_get, mode, title, key)
+        except (HTTPStatus, PreviewError) as e:
+            ap.error(f"The Jobs API: {e}")
+        except (OSError, KeyError, TypeError, AttributeError, ValueError):
+            ap.error("Could not read The Jobs API reply")
+        print(f"{label}, showing {len(jobs)}")
+        for job in jobs:
+            print(f"{job['title']} | {job['company']} | {job['location']} | {job['link']}")
+        return
     if args.describe:
         path = data_dir / f"candidates_{args.describe}.jsonl"
         if not path.exists():
